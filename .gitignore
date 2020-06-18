@@ -1,0 +1,27 @@
+# Private agent accounting and continuity ledgers
+.agent-local/
+
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Python virtual environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Web build artifacts
+node_modules/
+web/dist/
+.playwright-mcp/
+
+# Generated evidence, large campaign bundles, and releases
+evidence/
+releases/
+artifacts/runs/
+*.tmp
+.DS_Store
