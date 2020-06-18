@@ -1,0 +1,98 @@
+SHELL := /bin/zsh
+.PHONY: bootstrap doctor build test data demo bench stress docs acceptance verify release mesh topology spectrum worldsheet validate paper lab lint-prose clean
+
+RUN_ID ?= dev-$(shell date +%Y%m%d-%H%M%S)
+PROFILE ?= diagnostic
+EVIDENCE ?= artifacts/runs/$(RUN_ID)
+PORT ?= 8420
+
+bootstrap:
+	@echo "Checking toolchains and bootstrapping local environment..."
+	cargo fetch
+	@if [ ! -d .venv ]; then uv venv .venv; fi
+	uv pip install --python .venv/bin/python pytest ruff mypy || true
+
+doctor:
+	@echo "=== Crosscap Host Doctor ==="
+	@uname -a
+	@rustc --version
+	@cargo --version
+	@python3 --version
+	@uv --version
+	@bun --version
+	@dot -V 2>&1 || true
+	@df -k .
+	@if [ -x target/release/crosscap ] || [ -x target/debug/crosscap ]; then \
+		cargo run --quiet --bin crosscap -- doctor; \
+	else \
+		echo "CLI not yet built; run 'make build' first."; \
+	fi
+
+build:
+	cargo build --workspace
+	@if [ -f web/src/main.ts ]; then bun build web/src/main.ts --outdir web/dist --minify; fi
+
+test:
+	cargo test --workspace
+	@if [ -d tests/python ]; then PYTHONPATH=python .venv/bin/pytest tests/python; fi
+
+data:
+	@echo "Generating frozen fixture manifests..."
+	cargo run --quiet --bin crosscap -- fixtures --out artifacts/fixtures
+
+mesh:
+	cargo run --quiet --bin crosscap -- mesh --out artifacts/runs/$(RUN_ID)/mesh
+
+topology:
+	cargo run --quiet --bin crosscap -- topology --out artifacts/runs/$(RUN_ID)/topology
+
+spectrum:
+	cargo run --quiet --bin crosscap -- spectrum --out artifacts/runs/$(RUN_ID)/spectrum
+
+worldsheet:
+	cargo run --quiet --bin crosscap -- worldsheet --out artifacts/runs/$(RUN_ID)/worldsheet
+
+demo: build
+	cargo run --quiet --bin crosscap -- walkthrough --out artifacts/runs/demo
+
+bench:
+	cargo run --release --bin crosscap -- bench --out artifacts/runs/bench
+
+stress:
+	cargo run --release --bin crosscap -- stress --out artifacts/runs/stress
+
+docs: lint-prose
+	@for f in docs/diagrams/*.dot; do \
+		[ -e "$$f" ] || continue; \
+		base=$$(basename "$$f" .dot); \
+		dot -Tsvg "$$f" -o "docs/diagrams/svg/$$base.svg"; \
+	done
+
+lint-prose:
+	@python3 -c 'import pathlib, sys; bad=[]; \
+	[bad.append(str(p)) for p in list(pathlib.Path("docs").rglob("*.md")) + [pathlib.Path("README.md")] if p.exists() and "\u2014" in p.read_text(encoding="utf-8")]; \
+	sys.exit("Forbidden em-dash found in: " + ", ".join(bad)) if bad else print("Prose lint passed.")'
+
+validate: test lint-prose
+	cargo run --quiet --bin crosscap -- validate --out artifacts/runs/$(RUN_ID)/validate
+
+acceptance: build
+	cargo run --release --bin crosscap -- acceptance --run-id $(RUN_ID) --profile $(PROFILE) --out artifacts/runs/$(RUN_ID)
+
+verify:
+	@test -n "$(EVIDENCE)" || (echo "EVIDENCE path required" && exit 1)
+	cargo run --release --bin crosscap-verify -- --evidence "$(EVIDENCE)"
+
+paper:
+	PYTHONPATH=python python3 -m crosscap_lab.figures --out docs/thesis/figures
+	PYTHONPATH=python python3 -m crosscap_lab.verify_claims --docs docs
+
+lab: build
+	cargo run --release --bin crosscap -- serve --port $(PORT)
+
+release: build test docs
+	mkdir -p releases/$(RUN_ID)
+	cargo run --release --bin crosscap -- package --run-id $(RUN_ID) --out releases/$(RUN_ID)
+
+clean:
+	rm -rf target/debug/incremental artifacts/runs
