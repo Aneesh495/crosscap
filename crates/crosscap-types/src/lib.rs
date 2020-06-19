@@ -1,11 +1,20 @@
 //! Core typed units, mathematical conventions, precision primitives,
 //! and provenance contracts for the Crosscap laboratory.
 
+pub mod contracts;
+pub mod dd_real;
 pub mod error;
+pub mod manifest;
 pub mod units;
 
+pub use contracts::{DeterministicRng, ResourceLimits, ToleranceProfile};
+pub use dd_real::{quick_two_sum, two_prod, two_sum, DdComplex, DdReal, NeumaierSum};
 pub use error::{CrosscapError, Result};
+pub use manifest::{
+    canonical_json_sha256, sha256_hex, AcceptanceBundle, ConventionsManifest, EnvironmentRecord,
+    GateRecord, GateStatus, SourceInputsManifest,
+};
 pub use units::{
-    AspectRatio, BoundaryCondition, CutoffScale, Length, MassRegulator,
-    PrecisionProfile, SeamOrientation, SurfaceKind, TwistSector, Width,
+    AspectRatio, BoundaryCondition, CutoffScale, Length, MassRegulator, PrecisionProfile,
+    SeamOrientation, SurfaceKind, TwistSector, Width,
 };
