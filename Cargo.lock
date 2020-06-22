@@ -27,6 +27,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosscap-geometry"
+version = "0.1.0"
+dependencies = [
+ "crosscap-types",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "crosscap-types"
 version = "0.1.0"
 dependencies = [
