@@ -1,0 +1,12 @@
+[package]
+name = "crosscap-geometry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Quotient domains, orientation double covers, 3D embeddings, pullback metrics, and frame transport"
+
+[dependencies]
+crosscap-types = { path = "../crosscap-types" }
+serde.workspace = true
+serde_json.workspace = true
