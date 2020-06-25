@@ -1,0 +1,14 @@
+[package]
+name = "crosscap-topology"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Half-edge cell complexes, boundary cycles, chain matrices, Z2 and integral SNF homology, and orientability obstruction witnesses"
+
+[dependencies]
+crosscap-types = { path = "../crosscap-types" }
+crosscap-geometry = { path = "../crosscap-geometry" }
+serde.workspace = true
+serde_json.workspace = true
+num-bigint.workspace = true
