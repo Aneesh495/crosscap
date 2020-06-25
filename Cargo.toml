@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/crosscap-types",
     "crates/crosscap-geometry",
+    "crates/crosscap-topology",
 ]
 
 [workspace.package]
