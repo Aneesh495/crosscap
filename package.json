@@ -1,0 +1,11 @@
+{
+  "name": "crosscap-lab-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build web/src/main.ts --outdir web/dist --minify",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
+  }
+}
