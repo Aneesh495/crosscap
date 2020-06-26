@@ -1,0 +1,22 @@
+name: Crosscap CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  rust-and-prose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build workspace
+        run: cargo build --workspace
+      - name: Run deterministic Rust test suite
+        run: cargo test --workspace
+      - name: Lint public prose for forbidden patterns
+        run: make lint-prose
+      - name: Run diagnostic validation and negative controls
+        run: cargo run --bin crosscap -- validate --out artifacts/ci-validate
