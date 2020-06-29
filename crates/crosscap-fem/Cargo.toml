@@ -1,0 +1,14 @@
+[package]
+name = "crosscap-fem"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Original sparse matrices, P1 FEM and FD operators, quotient seam projections, and generalized eigensolvers"
+
+[dependencies]
+crosscap-types = { path = "../crosscap-types" }
+crosscap-geometry = { path = "../crosscap-geometry" }
+crosscap-topology = { path = "../crosscap-topology" }
+serde.workspace = true
+serde_json.workspace = true
