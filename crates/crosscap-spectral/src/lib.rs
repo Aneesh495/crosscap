@@ -1,0 +1,19 @@
+//! Analytic mode sectors, heat kernel traces (mode summation vs cover projection),
+//! Weyl small-t asymptotics, and regulated Gaussian Euclidean log-determinants.
+
+pub mod analytic_modes;
+pub mod determinant;
+pub mod heat_kernel;
+
+pub use analytic_modes::{
+    enumerate_analytic_modes, AnalyticMode, ModeFamily, SpectralQuery,
+};
+pub use determinant::{
+    compare_determinant_methods, compute_cutoff_determinant, compute_lattice_determinant,
+    compute_zeta_determinant, DeterminantComparisonReport, DeterminantResult,
+    ZeroModeConvention,
+};
+pub use heat_kernel::{
+    compare_heat_trace_methods, heat_trace_cover_images_dd, heat_trace_cover_images_f64,
+    heat_trace_mode_sum_dd, heat_trace_mode_sum_f64, HeatTraceComparison, HeatTracePoint,
+};

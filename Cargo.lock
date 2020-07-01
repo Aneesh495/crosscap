@@ -53,6 +53,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosscap-spectral"
+version = "0.1.0"
+dependencies = [
+ "crosscap-fem",
+ "crosscap-geometry",
+ "crosscap-types",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "crosscap-topology"
 version = "0.1.0"
 dependencies = [
