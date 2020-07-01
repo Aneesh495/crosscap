@@ -1,0 +1,14 @@
+[package]
+name = "crosscap-spectral"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Analytic separation-of-variables mode sectors, heat kernels (mode sum and cover images), and regularized determinants"
+
+[dependencies]
+crosscap-types = { path = "../crosscap-types" }
+crosscap-geometry = { path = "../crosscap-geometry" }
+crosscap-fem = { path = "../crosscap-fem" }
+serde.workspace = true
+serde_json.workspace = true
