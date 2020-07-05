@@ -6,6 +6,7 @@ members = [
     "crates/crosscap-topology",
     "crates/crosscap-fem",
     "crates/crosscap-spectral",
+    "crates/crosscap-worldsheet",
 ]
 
 [workspace.package]
