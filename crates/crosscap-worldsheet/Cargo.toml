@@ -1,0 +1,15 @@
+[package]
+name = "crosscap-worldsheet"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Open-channel parity trace, crosscap P-transformation, exact 2D Ising Mobius partition functions, and cover-image correlators"
+
+[dependencies]
+crosscap-types = { path = "../crosscap-types" }
+crosscap-geometry = { path = "../crosscap-geometry" }
+crosscap-fem = { path = "../crosscap-fem" }
+crosscap-spectral = { path = "../crosscap-spectral" }
+serde.workspace = true
+serde_json.workspace = true

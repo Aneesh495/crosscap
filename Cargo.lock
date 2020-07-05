@@ -85,6 +85,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosscap-worldsheet"
+version = "0.1.0"
+dependencies = [
+ "crosscap-fem",
+ "crosscap-geometry",
+ "crosscap-spectral",
+ "crosscap-types",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "crypto-common"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
