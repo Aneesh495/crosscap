@@ -12,7 +12,7 @@ pub use assembly::{
 };
 pub use double_cover_proj::{compare_quotient_vs_double_cover, CoverComparisonReport};
 pub use solver::{
-    run_refinement_study, DegeneracyCluster, EigenSolveResult, GeneralizedEigenSolver,
-    RefinementLevelResult, RefinementStudyResult,
+    operator_spectral_residual_check, run_refinement_study, DegeneracyCluster, EigenSolveResult,
+    GeneralizedEigenSolver, RefinementLevelResult, RefinementStudyResult,
 };
 pub use sparse::{CooMatrix, CsrMatrix, SymMatrix};
