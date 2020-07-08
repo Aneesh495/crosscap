@@ -11,6 +11,11 @@ pub use builders::{
     build_degenerate_edge_mesh, build_disconnected_mesh, build_quotient_mesh,
     build_untwisted_seam_faulty_mobius, DoubleCoverMap, MeshSpec,
 };
-pub use chains::{BoundaryCycle, ChainComplexReport, SparseBoundaryMatrix};
+pub use chains::{
+    assemble_chain_complex, extract_boundary_cycles, BoundaryCycle, ChainComplexReport,
+    SparseBoundaryMatrix,
+};
 pub use halfedge::{EdgeRecord, FaceRecord, HalfEdgeComplex, HalfEdgeRecord, VertexRecord};
-pub use homology::{HomologyReport, OrientabilityCertificate};
+pub use homology::{
+    certify_orientability, compute_homology, HomologyReport, OrientabilityCertificate,
+};
