@@ -149,6 +149,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosscap-server"
+version = "0.1.0"
+dependencies = [
+ "crosscap-fem",
+ "crosscap-geometry",
+ "crosscap-spectral",
+ "crosscap-topology",
+ "crosscap-types",
+ "crosscap-worldsheet",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "crosscap-spectral"
 version = "0.1.0"
 dependencies = [
