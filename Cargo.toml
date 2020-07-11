@@ -8,6 +8,7 @@ members = [
     "crates/crosscap-spectral",
     "crates/crosscap-worldsheet",
     "crates/crosscap-verify",
+    "crates/crosscap-server",
 ]
 
 [workspace.package]

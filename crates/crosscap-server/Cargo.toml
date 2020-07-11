@@ -1,0 +1,17 @@
+[package]
+name = "crosscap-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Bounded HTTP/REST lab backend connecting the WebGL2 interactive frontend to the Crosscap Rust engine"
+
+[dependencies]
+crosscap-types = { path = "../crosscap-types" }
+crosscap-geometry = { path = "../crosscap-geometry" }
+crosscap-topology = { path = "../crosscap-topology" }
+crosscap-fem = { path = "../crosscap-fem" }
+crosscap-spectral = { path = "../crosscap-spectral" }
+crosscap-worldsheet = { path = "../crosscap-worldsheet" }
+serde.workspace = true
+serde_json.workspace = true
