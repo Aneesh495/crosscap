@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crosscap | Mobius Geometry &amp; Unoriented Worldsheet Lab</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Crosscap Lab</h1>
+      <span class="subtitle">Mobius Quotient, Spectral Geometry &amp; Unoriented Worldsheet Traces</span>
+    </div>
+    <div class="status-pill" id="engine-status" aria-live="polite">Connecting...</div>
+  </header>
+
+  <section class="controls-bar" aria-label="Simulation Parameters">
+    <label class="ctrl">
+      <span>Surface</span>
+      <select id="ctrl-surface">
+        <option value="mobius" selected>Mobius Strip</option>
+        <option value="annulus">Annulus / Cylinder</option>
+        <option value="double_cover">Double Cover</option>
+        <option value="klein">Klein Bottle (Immersed)</option>
+      </select>
+    </label>
+    <label class="ctrl">
+      <span>View</span>
+      <select id="ctrl-view">
+        <option value="embedded" selected>3D Embedded Band</option>
+        <option value="flat">Intrinsic Flat Quotient</option>
+        <option value="cover">Orientation Double Cover</option>
+        <option value="metric">Pullback Metric Distortion</option>
+      </select>
+    </label>
+    <label class="ctrl">
+      <span>Boundary</span>
+      <select id="ctrl-bc">
+        <option value="dirichlet" selected>Dirichlet (u=0)</option>
+        <option value="neumann">Neumann (du=0)</option>
+        <option value="periodic">Periodic (Klein)</option>
+      </select>
+    </label>
+    <label class="ctrl">
+      <span>Field Twist</span>
+      <select id="ctrl-twist">
+        <option value="untwisted" selected>Untwisted (+1)</option>
+        <option value="twisted">Twisted (-1)</option>
+      </select>
+    </label>
+    <label class="ctrl">
+      <span>Width W</span>
+      <input id="ctrl-width" type="number" step="0.1" value="0.8" />
+    </label>
+    <label class="ctrl">
+      <span>Length L</span>
+      <input id="ctrl-length" type="number" step="0.2" value="6.283" />
+    </label>
+    <label class="ctrl">
+      <span>Radius R</span>
+      <input id="ctrl-radius" type="number" step="0.1" value="1.4" />
+    </label>
+    <label class="ctrl">
+      <span>Seam tau</span>
+      <input id="ctrl-seam" type="number" step="0.2" min="0" value="0.0" />
+    </label>
+    <label class="ctrl">
+      <span>Mode k</span>
+      <input id="ctrl-mode" type="number" min="0" max="11" value="0" />
+    </label>
+    <label class="ctrl">
+      <span>Mass m</span>
+      <input id="ctrl-mass" type="number" step="0.1" min="0" value="0.5" />
+    </label>
+    <label class="ctrl checkbox-ctrl">
+      <input id="ctrl-pullback" type="checkbox" />
+      <span>Pullback FEM</span>
+    </label>
+    <div class="ctrl-actions">
+      <button id="btn-play" type="button">Pause Frame</button>
+      <button id="btn-export" type="button">Export JSON</button>
+    </div>
+  </section>
+
+  <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+  <main class="workspace-grid">
+    <section class="viewport-card">
+      <div class="card-head">
+        <h2>3D Quotient / Embedded Frame Transport</h2>
+        <div class="legend-inline">
+          <span id="transport-badge" class="badge">1-loop normal: pending</span>
+          <button id="btn-reset-cam" type="button" class="mini-btn">Reset Cam</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="gl-canvas" tabindex="0" aria-label="3D WebGL2 surface and frame transport viewport"></canvas>
+      </div>
+      <div class="hint-row">
+        Drag to orbit, scroll to zoom, Space to pause/resume frame transport, Left/Right arrows to step transport.
+      </div>
+    </section>
+
+    <section class="viewport-card">
+      <div class="card-head">
+        <h2>Synchronized 2D Fundamental Domain &amp; Complex Inspector</h2>
+        <span id="inspector-badge" class="badge">Hover or click mesh cell</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="domain-canvas" tabindex="0" aria-label="2D fundamental domain and half-edge complex inspector"></canvas>
+      </div>
+      <div id="cell-inspector-readout" class="hint-row">
+        Seam identification: (sigma, L) ~ (W - sigma, 0) | Fundamental domain [0, W] x [tau_seam, tau_seam + L)
+      </div>
+    </section>
+  </main>
+
+  <section class="analysis-tabs">
+    <div class="tablist" role="tablist" aria-label="Physics and Topology Panels">
+      <button role="tab" aria-selected="true" data-tab="spectrum" class="tab-btn active">Spectrum &amp; Convergence</button>
+      <button role="tab" aria-selected="false" data-tab="topology" class="tab-btn">Topology &amp; Homology</button>
+      <button role="tab" aria-selected="false" data-tab="traces" class="tab-btn">Heat Trace &amp; Determinants</button>
+      <button role="tab" aria-selected="false" data-tab="worldsheet" class="tab-btn">Worldsheet &amp; Ising</button>
+    </div>
+
+    <div id="panel-spectrum" class="tab-panel active" role="tabpanel">
+      <div class="panel-grid">
+        <div>
+          <h3>Exact vs Numerical Eigenvalues</h3>
+          <div id="spectrum-metrics" class="metric-strip"></div>
+          <table id="spectrum-table">
+            <thead>
+              <tr><th>Mode</th><th>(n, r)</th><th>Mult</th><th>Analytic</th><th>FEM Quotient</th><th>Rel Diff</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div>
+          <h3>P1 FEM Refinement Convergence</h3>
+          <canvas id="chart-refinement" class="chart-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-topology" class="tab-panel" role="tabpanel">
+      <div id="topology-summary" class="panel-cards"></div>
+    </div>
+
+    <div id="panel-traces" class="tab-panel" role="tabpanel">
+      <div class="panel-grid">
+        <div>
+          <h3>Heat Kernel: Mode Sum vs Cover Images</h3>
+          <canvas id="chart-heat" class="chart-canvas"></canvas>
+        </div>
+        <div>
+          <h3>Regulated Determinants &amp; Zero-Mode Provenance</h3>
+          <div id="determinant-cards" class="panel-cards"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-worldsheet" class="tab-panel" role="tabpanel">
+      <div class="panel-grid">
+        <div>
+          <h3>Open-Channel Parity Trace vs Closed Crosscap P-Transform</h3>
+          <canvas id="chart-worldsheet" class="chart-canvas"></canvas>
+        </div>
+        <div>
+          <h3>Ising Exact Study &amp; Perturbative Scope</h3>
+          <div id="worldsheet-cards" class="panel-cards"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="/dist/main.js"></script>
+</body>
+</html>

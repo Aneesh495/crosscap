@@ -1,0 +1,24 @@
+[package]
+name = "crosscap-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Reproducible CLI for Crosscap geometry, topology, FEM spectra, worldsheet traces, walkthroughs, and acceptance"
+
+[[bin]]
+name = "crosscap"
+path = "src/main.rs"
+
+[dependencies]
+crosscap-types = { path = "../crosscap-types" }
+crosscap-geometry = { path = "../crosscap-geometry" }
+crosscap-topology = { path = "../crosscap-topology" }
+crosscap-fem = { path = "../crosscap-fem" }
+crosscap-spectral = { path = "../crosscap-spectral" }
+crosscap-worldsheet = { path = "../crosscap-worldsheet" }
+crosscap-verify = { path = "../crosscap-verify" }
+crosscap-server = { path = "../crosscap-server" }
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true
