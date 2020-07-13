@@ -9,6 +9,7 @@ members = [
     "crates/crosscap-worldsheet",
     "crates/crosscap-verify",
     "crates/crosscap-server",
+    "crates/crosscap-cli",
 ]
 
 [workspace.package]

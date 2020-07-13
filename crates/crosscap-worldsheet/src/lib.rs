@@ -13,6 +13,7 @@ pub use ising::{
     IsingBoundary, IsingComparisonReport, IsingObservables,
 };
 pub use modular::{
-    channel_identity_sweep, dedekind_eta_dd, hatted_eta_mobius_dd, verify_mobius_p_identity_dd,
-    ChannelIdentityPoint, ChannelSweepReport, WorldsheetChannelSummary,
+    channel_identity_sweep, dedekind_eta_dd, hatted_eta_mobius_dd, hatted_eta_mobius_direct_f64,
+    verify_mobius_p_identity_dd, ChannelIdentityPoint, ChannelSweepReport,
+    WorldsheetChannelSummary,
 };
