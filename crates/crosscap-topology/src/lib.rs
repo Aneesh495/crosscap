@@ -4,8 +4,11 @@
 
 pub mod builders;
 pub mod chains;
+pub mod cohomology;
 pub mod halfedge;
 pub mod homology;
+pub mod subdivision;
+pub mod twisted_homology;
 
 pub use builders::{
     build_degenerate_edge_mesh, build_disconnected_mesh, build_quotient_mesh,
@@ -15,7 +18,10 @@ pub use chains::{
     assemble_chain_complex, extract_boundary_cycles, BoundaryCycle, ChainComplexReport,
     SparseBoundaryMatrix,
 };
+pub use cohomology::{compute_stiefel_whitney_w1, StiefelWhitneyReport};
 pub use halfedge::{EdgeRecord, FaceRecord, HalfEdgeComplex, HalfEdgeRecord, VertexRecord};
 pub use homology::{
     certify_orientability, compute_homology, HomologyReport, OrientabilityCertificate,
 };
+pub use subdivision::{extract_dual_graph, subdivide_1_to_4, DualGraphSummary};
+pub use twisted_homology::{compute_twisted_homology, TwistedHomologyReport};
