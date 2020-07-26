@@ -327,6 +327,12 @@ fn build_quotient_mesh_with_seam_override(
     spec: MeshSpec,
     seam_ori: SeamOrientation,
 ) -> Result<HalfEdgeComplex> {
+    if spec.kind == SurfaceKind::KleinBottle && spec.n_sigma < 3 {
+        return Err(CrosscapError::InvalidParameter {
+            name: "mesh_resolution".into(),
+            reason: "KleinBottle simplicial transverse circle requires n_sigma >= 3".into(),
+        });
+    }
     if spec.n_sigma < 2 || spec.n_tau < 3 {
         return Err(CrosscapError::InvalidParameter {
             name: "mesh_resolution".into(),
