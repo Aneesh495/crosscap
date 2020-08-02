@@ -3,7 +3,9 @@
 
 pub mod analytic_modes;
 pub mod determinant;
+pub mod epstein_zeta;
 pub mod heat_kernel;
+pub mod weyl_asymptotics;
 
 pub use analytic_modes::{
     enumerate_analytic_modes, AnalyticMode, ModeFamily, SpectralQuery,
@@ -13,7 +15,11 @@ pub use determinant::{
     compute_zeta_determinant, DeterminantComparisonReport, DeterminantResult,
     ZeroModeConvention,
 };
+pub use epstein_zeta::{
+    compute_casimir_energy_dd, sweep_casimir_aspect_ratios, CasimirEnergyPoint,
+};
 pub use heat_kernel::{
     compare_heat_trace_methods, heat_trace_cover_images_dd, heat_trace_cover_images_f64,
     heat_trace_mode_sum_dd, heat_trace_mode_sum_f64, HeatTraceComparison, HeatTracePoint,
 };
+pub use weyl_asymptotics::{analyze_weyl_staircase, WeylAsymptoticsReport, WeylStaircasePoint};
