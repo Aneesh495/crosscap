@@ -248,7 +248,7 @@ fn integrate_mellin_split_dd(
 
 /// 8-point Gauss-Legendre nodes and weights on [-1, 1] computed to full DdReal precision
 /// via Newton refinement on Legendre polynomial P_8(x).
-fn gauss_legendre_8_dd() -> ([DdReal; 8], [DdReal; 8]) {
+pub(crate) fn gauss_legendre_8_dd() -> ([DdReal; 8], [DdReal; 8]) {
     let init_pos = [
         0.1834346424956498,
         0.5255324099163290,
