@@ -28,3 +28,7 @@ target-version = "py312"
 python_version = "3.12"
 strict = true
 mypy_path = "python"
+
+[[tool.mypy.overrides]]
+module = ["mpmath", "mpmath.*"]
+ignore_missing_imports = true
