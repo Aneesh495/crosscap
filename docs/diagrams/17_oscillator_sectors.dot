@@ -1,0 +1,10 @@
+digraph OscillatorSectors {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="17 | Open-String Parity and Fock Crosscap Sectors"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  open [label="Open Channel (NN Scalar)\nOmega alpha_n Omega^(-1) = (-1)^n alpha_n"];
+  tr [label="Tr_open(Omega q^{L0 - 1/24})\n= 1 / eta_hat(1/2 + i*t)"];
+  fock [label="Closed Fock Overlap\n<B | q_cl^{L0 + L0_tilde - 1/12} | C>"];
+  open -> tr;
+  tr -> fock [label="P = T^{1/2} S T^2 S T^{1/2}"];
+}

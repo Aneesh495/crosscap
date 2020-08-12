@@ -1,0 +1,12 @@
+digraph BoundaryCycles {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="13 | Boundary Cycles Across Quotient Surfaces"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  dc [label="Double Cover (Orientable)\n2 loops of length 2L: sigma=0 and sigma=W"];
+  ann [label="Annulus (Orientable)\n2 loops of length L: sigma=0 and sigma=W"];
+  mob [label="Mobius Strip (Non-Orientable)\n1 connected loop of length 2L\n(sigma=0 joins sigma=W at seam)"];
+  kl [label="Klein Bottle (Closed Non-Orientable)\n0 boundary loops"];
+  dc -> mob [label="quotient by iota"];
+  ann -> mob [label="reverse seam"];
+  mob -> kl [label="identify sigma=0 ~ sigma=W"];
+}

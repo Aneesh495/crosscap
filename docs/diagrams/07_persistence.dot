@@ -1,0 +1,11 @@
+digraph Persistence {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="07 | Evidence Bundle Persistence Schema"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  root [label="artifacts/runs/<RUN_ID>/"];
+  meta [label="SOURCE_INPUTS.json\nDATASETS.json\nENVIRONMENT.json\nCOMMANDS.jsonl"];
+  man [label="MANIFEST.json (SHA-256)\nACCEPTANCE.json (G01-G16)"];
+  raw [label="topology/ | spectrum/\nheat_trace/ | determinant/\nworldsheet/ | ising/ | correlator/"];
+  figs [label="figures/*.svg\nhypotheses.json\nnegative_controls.json"];
+  root -> {meta man raw figs};
+}

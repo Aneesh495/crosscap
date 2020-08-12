@@ -1,0 +1,14 @@
+digraph Concurrency {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="05 | Bounded Concurrency in crosscap-server"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  tcp [label="TcpListener\n(127.0.0.1:PORT)"];
+  guard [label="Atomic Active Worker Counter\n(< max_concurrent_requests=8)"];
+  busy [label="HTTP 503\nService Unavailable", fillcolor="#fee2e2", color="#991b1b"];
+  worker [label="Bounded Worker Thread\n(10s read / 15s write timeout,\n256 KB max body)"];
+  api [label="Stateless Engine Dispatch\n(mesh <= 80k cells)"];
+  tcp -> guard;
+  guard -> busy [label="at capacity"];
+  guard -> worker [label="slot acquired"];
+  worker -> api;
+}

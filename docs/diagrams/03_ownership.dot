@@ -1,0 +1,11 @@
+digraph Ownership {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="03 | Data Ownership and Immutability Contracts"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  cfg [label="Frozen ConventionsManifest\n& ToleranceProfile (immutable)"];
+  dom [label="QuotientDomain\n(value-copy, validated bounds)"];
+  mesh [label="HalfEdgeComplex\n(owned vertex/edge/face vectors)"];
+  op [label="AssembledOperator\n(owned CSR K, M, projection P)"];
+  bundle [label="Evidence Directory\n(write-once non-colliding RUN_ID)"];
+  cfg -> dom -> mesh -> op -> bundle;
+}

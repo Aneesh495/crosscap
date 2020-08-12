@@ -1,0 +1,10 @@
+digraph TestingPyramid {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="11 | Verification and Testing Architecture"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  unit [label="Rust Unit & Property Tests\n(algebra, SNF, Jacobi, Mellin, Ising)"];
+  diff [label="Python 80-Digit mpmath\nDifferential Oracle (pytest)"];
+  neg [label="7 Hash-Recomputed Semantic\nNegative Controls (NC01-NC07)"];
+  e2e [label="Playwright Browser E2E\n(1440x900 & 390x844, errors, keyboard)"];
+  unit -> diff -> neg -> e2e;
+}

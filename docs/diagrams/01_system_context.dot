@@ -1,0 +1,17 @@
+digraph SystemContext {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="01 | Crosscap System Context"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  user [label="Researcher / Browser"];
+  cli [label="crosscap CLI\n(campaigns, walkthrough)"];
+  srv [label="crosscap-server\n(HTTP/1.1 + WebGL2)"];
+  core [label="Rust Domain Core\n(types, geometry, topology,\nfem, spectral, worldsheet)"];
+  verify [label="crosscap-verify\n(independent verifier)"];
+  py [label="Python 80-digit\nmpmath Oracle & Figures"];
+  user -> srv [label="WebGL2 / REST"];
+  user -> cli [label="make targets"];
+  srv -> core;
+  cli -> core;
+  core -> verify [label="raw JSON + MANIFEST"];
+  core -> py [label="differential check"];
+}

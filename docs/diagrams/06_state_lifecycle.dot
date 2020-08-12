@@ -1,0 +1,12 @@
+digraph StateLifecycle {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="06 | Campaign Run State Lifecycle"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  init [label="Create Non-Empty Guarded\nRun Directory"];
+  freeze [label="Freeze SOURCE_INPUTS.json\n& Conventions"];
+  exec [label="Execute Gates G01-G15\n& Hypotheses H01-H13"];
+  neg [label="Run NC01-NC07\nNegative Controls"];
+  seal [label="Write MANIFEST.json\n& ACCEPTANCE.json"];
+  verify [label="crosscap-verify\nIndependent Replay"];
+  init -> freeze -> exec -> neg -> seal -> verify;
+}

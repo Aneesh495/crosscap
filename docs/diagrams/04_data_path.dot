@@ -1,0 +1,13 @@
+digraph DataPath {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="04 | Complete End-to-End Spectral and Channel Data Path"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  in [label="Parameters\n(surface, W, L, BC, twist)"];
+  val [label="Domain & Metric Guards\n(W < 2R, det g > 0)"];
+  asm [label="P1/P2 Raw Assembly\n-> P^T A P"];
+  eig [label="Cholesky-Jacobi /\nShift-Invert Lanczos"];
+  tr [label="Heat Trace & Mellin\nZeta Determinant"];
+  ws [label="Open Parity Trace &\nP-Transform"];
+  out [label="JSON/SVG Artifacts &\nWebGL2 Vertex Buffers"];
+  in -> val -> asm -> eig -> tr -> ws -> out;
+}

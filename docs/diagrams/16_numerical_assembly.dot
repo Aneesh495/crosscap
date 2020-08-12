@@ -1,0 +1,10 @@
+digraph NumericalAssembly {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="16 | Quotient FEM Assembly via Seam Projection Matrix P"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  raw [label="Uncut Sheet [0, W] x [0, L]\nAssemble K_raw, M_raw"];
+  proj [label="Projection Matrix P\ncol nt -> eta * col 0 (flipped)\nDirichlet rows eliminated"];
+  quot [label="Quotient Operators\nK = P^T K_raw P\nM = P^T M_raw P"];
+  solve [label="Cholesky-Jacobi / Lanczos\nVerify ||Ku - lam Mu|| & ||u_R - eta u_L||"];
+  raw -> proj -> quot -> solve;
+}

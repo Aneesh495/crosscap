@@ -1,0 +1,12 @@
+digraph ChainComplexes {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="14 | Chain Complexes over Z2, Integral Z (SNF), and Orientation Sheaf Z^w"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  c2 [label="C_2 (Faces)"];
+  c1 [label="C_1 (Edges)"];
+  c0 [label="C_0 (Vertices)"];
+  res [label="Mobius: H_*(M; Z)=(Z, Z, 0)\nRelative H_1(M, dM; Z) = Z_2\nKlein: H_1(K; Z) = Z + Z_2\nTwisted H_2(K; Z^w) = Z"];
+  c2 -> c1 [label="d_2"];
+  c1 -> c0 [label="d_1 (d1*d2 = 0)"];
+  c0 -> res [style=dashed];
+}

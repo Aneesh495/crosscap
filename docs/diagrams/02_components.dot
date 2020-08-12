@@ -1,0 +1,20 @@
+digraph Components {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="02 | Workspace Crate Architecture"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  t [label="crosscap-types\n(units, DdReal-106, BigRational, contracts)"];
+  g [label="crosscap-geometry\n(quotient, cover, embeddings, geodesics, transport)"];
+  top [label="crosscap-topology\n(half-edge, chains, SNF, w1, twisted Z^w)"];
+  f [label="crosscap-fem\n(CSR, P1/P2 FEM, Hodge, Jacobi/QR/Lanczos)"];
+  s [label="crosscap-spectral\n(modes, heat kernel, zeta det, Casimir, Weyl)"];
+  w [label="crosscap-worldsheet\n(eta_hat P-duality, Fock states, Ising, correlators)"];
+  v [label="crosscap-verify\n(semantic verifier + NC01..NC07)"];
+  srv [label="crosscap-server\n(HTTP REST + WebGL2 assets)"];
+  cli [label="crosscap-cli\n(orchestration & acceptance)"];
+  t -> g; t -> top; t -> f; t -> s; t -> w;
+  g -> top; g -> f; g -> s; g -> w;
+  top -> f; f -> s; f -> w; s -> w;
+  {t g top f s w} -> v;
+  {t g top f s w} -> srv;
+  {t g top f s w v srv} -> cli;
+}
