@@ -1,0 +1,12 @@
+digraph SignConstraints {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="15 | Mode Reflection Parity and Sign Constraints"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  neu [label="Neumann cos(n*pi*sigma/W)\nn >= 0, sigma -> W-sigma gives (-1)^n"];
+  dir [label="Dirichlet sin(n*pi*sigma/W)\nn >= 1, sigma -> W-sigma gives (-1)^(n+1)"];
+  tau [label="Longitudinal exp(i*r*pi*tau/L)\ntau -> tau+L gives (-1)^r"];
+  rule_n [label="Neumann Parity Rule:\n(-1)^(n + r) = eta\n(n=1, r=0 forbidden for eta=+1)"];
+  rule_d [label="Dirichlet Parity Rule:\n(-1)^(n + 1 + r) = eta\n(n=1, r=0 allowed for eta=+1)"];
+  {neu tau} -> rule_n;
+  {dir tau} -> rule_d;
+}

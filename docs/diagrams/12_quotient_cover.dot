@@ -1,0 +1,12 @@
+digraph QuotientCover {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="12 | Quotient Domain and Orientation Double Cover"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  cover [label="Universal Cover R x [0, W]\ngamma(sigma, tau) = (W - sigma, tau + L)"];
+  dc [label="Orientation Double Cover\n[0, W] x [0, 2L], (sigma, 2L) ~ (sigma, 0)\nDeck Involution iota = gamma"];
+  quot [label="Mobius Quotient M = DoubleCover / <iota>\n[0, W] x [0, L], (sigma, L) ~ (W - sigma, 0)"];
+  sec [label="Eigenspaces under iota*\nUntwisted (eta=+1) | Twisted (eta=-1)"];
+  cover -> dc [label="mod gamma^2"];
+  dc -> quot [label="2-to-1 pi"];
+  dc -> sec [label="1/2 (I +/- iota*)"];
+}

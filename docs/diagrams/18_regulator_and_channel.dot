@@ -1,0 +1,12 @@
+digraph RegulatorAndChannel {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="18 | Determinant Regulators and Worldsheet Channel Interpretation"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  zeta [label="Mellin-Ewald Zeta Determinant\nSplit at t0 with Ein & erfc"];
+  cut [label="Mode-Cutoff Sum\nMinus Weyl Area & Perimeter"];
+  lat [label="Lattice FEM Cholesky\nlog det'(K + m^2 M) - log det(M)"];
+  ratio [label="UV-Free Universal Ratio\nlog det'(Mobius) / det'(Annulus)"];
+  ch [label="Worldsheet Channel Identity\nOpen t_open <-> Closed l = 1/(4 t_open)\n(isolated from ghosts & Chan-Paton)"];
+  {zeta cut lat} -> ratio;
+  ratio -> ch [style=dashed];
+}

@@ -1,0 +1,11 @@
+digraph EvidenceLineage {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="08 | Source-Bound Evidence Lineage"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  git [label="Committed Executable Source\n(git HEAD SHA)"];
+  run [label="make acceptance\nPROFILE=full"];
+  ev [label="Immutable Evidence Bundle\n(SHA-256 Manifest)"];
+  ver [label="crosscap-verify\n+ mpmath 80-digit Oracle"];
+  doc [label="Thesis, 12 Studies,\nDeterministic SVGs"];
+  git -> run -> ev -> ver -> doc;
+}

@@ -1,0 +1,16 @@
+digraph FailureRecovery {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="09 | Failure Detection and Recovery Paths"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  req [label="API / CLI Input"];
+  guard [label="Parameter / Mesh / Metric\nValidation"];
+  err400 [label="Structured Error\n(HTTP 400 / Nonzero Exit)", fillcolor="#fee2e2", color="#991b1b"];
+  ok [label="Execute & Emit Artifacts"];
+  ver [label="crosscap-verify\nSemantic Gate Check"];
+  rej [label="Reject Dirty Tree, Hash Drift,\nor Semantic Mutation", fillcolor="#fef3c7", color="#92400e"];
+  req -> guard;
+  guard -> err400 [label="singular W>=2R / corrupt"];
+  guard -> ok [label="valid"];
+  ok -> ver;
+  ver -> rej [label="invariant violated"];
+}

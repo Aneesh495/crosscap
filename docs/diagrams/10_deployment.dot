@@ -1,0 +1,10 @@
+digraph Deployment {
+  graph [rankdir=LR, bgcolor="white", pad=0.25, fontname="Helvetica", labelloc=t, fontsize=14, label="10 | Build, Packaging, and Runtime Deployment"];
+  node [shape=box, style="rounded,filled", color="#1e3a5f", fillcolor="#eef5fc", fontname="Helvetica"];
+  edge [color="#475569"];
+  src [label="Cargo Workspace +\nTypeScript WebGL2 Sources"];
+  bld [label="cargo build --release\nbun build --minify"];
+  pkg [label="releases/<RUN_ID>/\ncrosscap, crosscap-verify,\nRELEASE_MANIFEST.json"];
+  srv [label="crosscap serve --port 8420\n(serves web/dist + REST)"];
+  src -> bld -> {pkg srv};
+}
