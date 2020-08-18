@@ -5,6 +5,7 @@ pub mod contracts;
 pub mod dd_real;
 pub mod error;
 pub mod manifest;
+pub mod qd_real;
 pub mod rational;
 pub mod series;
 pub mod units;
@@ -16,6 +17,7 @@ pub use manifest::{
     canonical_json_sha256, sha256_hex, AcceptanceBundle, ConventionsManifest, EnvironmentRecord,
     GateRecord, GateStatus, SourceInputsManifest,
 };
+pub use qd_real::QdReal;
 pub use rational::{exact_strip_frequency_coeff, BigRational};
 pub use series::{richardson_extrapolate, wynn_epsilon_accelerate, PowerSeries};
 pub use units::{
