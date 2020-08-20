@@ -5,6 +5,7 @@ pub mod analytic_modes;
 pub mod determinant;
 pub mod epstein_zeta;
 pub mod heat_kernel;
+pub mod spectral_zeta_table;
 pub mod weyl_asymptotics;
 
 pub use analytic_modes::{
@@ -21,5 +22,9 @@ pub use epstein_zeta::{
 pub use heat_kernel::{
     compare_heat_trace_methods, heat_trace_cover_images_dd, heat_trace_cover_images_f64,
     heat_trace_mode_sum_dd, heat_trace_mode_sum_f64, HeatTraceComparison, HeatTracePoint,
+};
+pub use spectral_zeta_table::{
+    build_precision_ladder, compute_spectral_zeta_summary, hatted_eta_mobius_qd212,
+    PrecisionLadderEntry, SpectralZetaSummary,
 };
 pub use weyl_asymptotics::{analyze_weyl_staircase, WeylAsymptoticsReport, WeylStaircasePoint};
