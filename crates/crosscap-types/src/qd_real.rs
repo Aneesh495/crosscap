@@ -78,7 +78,7 @@ impl QdReal {
     }
 
     /// Priest / Hida-Li-Bailey fast 4-limb renormalization.
-    pub fn renorm(mut c0: f64, mut c1: f64, mut c2: f64, mut c3: f64, mut c4: f64) -> Self {
+    pub fn renorm(mut c0: f64, mut c1: f64, mut c2: f64, mut c3: f64, c4: f64) -> Self {
         let (s0, t4) = quick_two_sum(c3, c4);
         c3 = s0;
         let (s1, t3) = quick_two_sum(c2, c3);
