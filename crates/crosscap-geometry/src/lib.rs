@@ -2,6 +2,7 @@
 //! pullback differential geometry, and tangent/normal frame transport.
 
 pub mod atlas;
+pub mod conformal;
 pub mod embedding;
 pub mod geodesics;
 pub mod quotient;
@@ -9,6 +10,7 @@ pub mod sadowsky;
 pub mod transport;
 
 pub use atlas::{build_two_chart_atlas, AtlasChart, AtlasTransition, OrientationAtlas};
+pub use conformal::{analyze_conformal_and_linking, ConformalDistortionReport};
 pub use embedding::{
     EmbeddingDiagnostics, EmbeddingProfile, MetricTensor2, SurfacePoint3,
 };
