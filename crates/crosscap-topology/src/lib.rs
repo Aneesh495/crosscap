@@ -7,6 +7,7 @@ pub mod chains;
 pub mod cohomology;
 pub mod halfedge;
 pub mod homology;
+pub mod mayer_vietoris;
 pub mod subdivision;
 pub mod twisted_homology;
 
@@ -23,5 +24,6 @@ pub use halfedge::{EdgeRecord, FaceRecord, HalfEdgeComplex, HalfEdgeRecord, Vert
 pub use homology::{
     certify_orientability, compute_homology, HomologyReport, OrientabilityCertificate,
 };
+pub use mayer_vietoris::{analyze_mayer_vietoris, MayerVietorisDecomposition};
 pub use subdivision::{extract_dual_graph, subdivide_1_to_4, DualGraphSummary};
 pub use twisted_homology::{compute_twisted_homology, TwistedHomologyReport};
