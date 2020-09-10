@@ -4,8 +4,10 @@
 pub mod correlator;
 pub mod crosscap_states;
 pub mod ising;
+pub mod ising_correlators;
 pub mod ising_pfaffian;
 pub mod modular;
+pub mod open_descendants;
 
 pub use correlator::{
     compare_correlator_images_vs_fem, greens_function_images, CorrelatorComparison,
@@ -18,6 +20,10 @@ pub use ising::{
     compare_ising_enumeration_vs_transfer, ising_exact_enumeration, ising_transfer_matrix,
     IsingBoundary, IsingComparisonReport, IsingObservables,
 };
+pub use ising_correlators::{
+    compare_mobius_cylinder_spin_correlator, compute_ising_spin_correlator,
+    IsingSpinCorrelatorReport,
+};
 pub use ising_pfaffian::{
     onsager_bulk_log_z_per_site, run_ising_finite_size_scaling, IsingScalingPoint,
 };
@@ -25,4 +31,7 @@ pub use modular::{
     channel_identity_sweep, dedekind_eta_dd, hatted_eta_mobius_dd, hatted_eta_mobius_direct_f64,
     verify_mobius_p_identity_dd, ChannelIdentityPoint, ChannelSweepReport,
     WorldsheetChannelSummary,
+};
+pub use open_descendants::{
+    evaluate_bosonic_open_descendant_tadpole, OpenDescendantTadpoleReport,
 };
