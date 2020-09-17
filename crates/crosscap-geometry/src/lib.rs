@@ -4,6 +4,7 @@
 pub mod atlas;
 pub mod conformal;
 pub mod embedding;
+pub mod extrinsic_flows;
 pub mod geodesics;
 pub mod quotient;
 pub mod sadowsky;
@@ -14,6 +15,7 @@ pub use conformal::{analyze_conformal_and_linking, ConformalDistortionReport};
 pub use embedding::{
     EmbeddingDiagnostics, EmbeddingProfile, MetricTensor2, SurfacePoint3,
 };
+pub use extrinsic_flows::{verify_gauss_bonnet_and_willmore, GaussBonnetAndWillmoreReport};
 pub use geodesics::{
     enumerate_flat_periodic_orbits, integrate_riemannian_geodesic, GeodesicTrajectory,
     PeriodicOrbitRecord,
