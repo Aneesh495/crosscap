@@ -8,6 +8,7 @@ pub mod cohomology;
 pub mod halfedge;
 pub mod homology;
 pub mod mayer_vietoris;
+pub mod simplicial_cover;
 pub mod subdivision;
 pub mod twisted_homology;
 
@@ -25,5 +26,9 @@ pub use homology::{
     certify_orientability, compute_homology, HomologyReport, OrientabilityCertificate,
 };
 pub use mayer_vietoris::{analyze_mayer_vietoris, MayerVietorisDecomposition};
+pub use simplicial_cover::{
+    compute_discrete_morse_summary, lift_longitudinal_loop_to_cover, DiscreteMorseSummary,
+    PathLiftResult,
+};
 pub use subdivision::{extract_dual_graph, subdivide_1_to_4, DualGraphSummary};
 pub use twisted_homology::{compute_twisted_homology, TwistedHomologyReport};
