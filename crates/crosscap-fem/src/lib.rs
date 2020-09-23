@@ -5,6 +5,7 @@ pub mod assembly;
 pub mod double_cover_proj;
 pub mod heat_stepper;
 pub mod hodge_laplacian;
+pub mod multigrid;
 pub mod p2_fem;
 pub mod preconditioners;
 pub mod shape_sensitivity;
@@ -19,6 +20,7 @@ pub use assembly::{
 pub use double_cover_proj::{compare_quotient_vs_double_cover, CoverComparisonReport};
 pub use heat_stepper::{run_crank_nicolson_heat, HeatDiffusionReport, HeatStepSnapshot};
 pub use hodge_laplacian::{solve_hodge_1_laplacian, HodgeSpectrumReport};
+pub use multigrid::{build_quotient_prolongation, solve_two_grid_helmholtz, MultigridSolveReport};
 pub use p2_fem::{assemble_p2_quotient, verify_p2_fourth_order_convergence, P2ConvergenceSummary};
 pub use preconditioners::{householder_qr_eigenvalues, IncompleteCholesky0};
 pub use shape_sensitivity::{verify_eigenvalue_shape_sensitivity, ShapeSensitivityReport};
