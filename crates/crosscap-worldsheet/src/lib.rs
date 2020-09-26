@@ -8,6 +8,7 @@ pub mod ising_correlators;
 pub mod ising_pfaffian;
 pub mod modular;
 pub mod open_descendants;
+pub mod orbifold_partition;
 
 pub use correlator::{
     compare_correlator_images_vs_fem, greens_function_images, CorrelatorComparison,
@@ -35,3 +36,4 @@ pub use modular::{
 pub use open_descendants::{
     evaluate_bosonic_open_descendant_tadpole, OpenDescendantTadpoleReport,
 };
+pub use orbifold_partition::{evaluate_z2_orbifold_partition, OrbifoldPartitionReport};
