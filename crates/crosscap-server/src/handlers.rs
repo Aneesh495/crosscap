@@ -90,6 +90,10 @@ pub fn dispatch_api(method: &str, path: &str, body: &[u8]) -> Result<(u16, Strin
         "/api/determinant" => json_ok(&handle_determinant(&req)?),
         "/api/worldsheet" => json_ok(&handle_worldsheet(&req)?),
         "/api/ising" => json_ok(&handle_ising(&req)?),
+        "/api/casimir" => json_ok(&crate::handlers_ext::handle_casimir(&req)?),
+        "/api/geodesics" => json_ok(&crate::handlers_ext::handle_geodesics(&req)?),
+        "/api/hodge" => json_ok(&crate::handlers_ext::handle_hodge(&req)?),
+        "/api/pde" => json_ok(&crate::handlers_ext::handle_pde(&req)?),
         "/api/export" => json_ok(&handle_export(&req)?),
         _ => Err(CrosscapError::InvalidParameter {
             name: "route".into(),
