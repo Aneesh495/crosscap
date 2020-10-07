@@ -1,3 +1,4 @@
+import { buildBoundarySegments } from "./boundary_tracer";
 import { LINE_FRAG, LINE_VERT, SURFACE_FRAG, SURFACE_VERT } from "./shaders";
 import type { GeometryResponse, SpectrumResponse } from "./types";
 
@@ -107,6 +108,8 @@ export class WebGLViewport {
   private geom: GeometryResponse | null = null;
   private spec: SpectrumResponse | null = null;
   private viewMode = "embedded";
+  private geodesicPts3d: [number, number, number][] = [];
+  private geodesicFlatPts: [number, number][] = [];
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -165,6 +168,11 @@ export class WebGLViewport {
     this.spec = spec;
     this.viewMode = viewMode;
     this.rebuildSurfaceBuffer();
+  }
+
+  public setGeodesic(points3d: [number, number, number][], flatPoints: [number, number][]): void {
+    this.geodesicPts3d = points3d;
+    this.geodesicFlatPts = flatPoints;
   }
 
   private sampleFieldAt(sigma: number, tau: number): number {
@@ -325,6 +333,29 @@ export class WebGLViewport {
     if (this.viewMode !== "flat" && this.viewMode !== "cover") {
       for (let i = 0; i + 1 < geom.seam_curve_3d.length; i++) {
         pushSeg(geom.seam_curve_3d[i]!, geom.seam_curve_3d[i + 1]!, [1.0, 0.72, 0.15]);
+      }
+    }
+
+    // Boundary tracer overlay (1-loop vs 2-loop distinction)
+    const isFlat = this.viewMode === "flat" || this.viewMode === "cover";
+    for (const seg of buildBoundarySegments(geom, transportFrac, isFlat)) {
+      pushSeg(seg.a, seg.b, seg.color);
+    }
+
+    // Geodesic overlay (emerald)
+    if (isFlat && this.geodesicFlatPts.length > 1) {
+      const l = geom.domain.length;
+      const w = geom.domain.width;
+      for (let i = 0; i + 1 < this.geodesicFlatPts.length; i++) {
+        const p0 = this.geodesicFlatPts[i]!;
+        const p1 = this.geodesicFlatPts[i + 1]!;
+        if (Math.abs(p1[1] - p0[1]) < 0.45 * l) {
+          pushSeg([p0[1] - 0.5 * l, p0[0] - 0.5 * w, 0.025], [p1[1] - 0.5 * l, p1[0] - 0.5 * w, 0.025], [0.55, 0.95, 0.42]);
+        }
+      }
+    } else if (!isFlat && this.geodesicPts3d.length > 1) {
+      for (let i = 0; i + 1 < this.geodesicPts3d.length; i++) {
+        pushSeg(this.geodesicPts3d[i]!, this.geodesicPts3d[i + 1]!, [0.55, 0.95, 0.42]);
       }
     }
 
