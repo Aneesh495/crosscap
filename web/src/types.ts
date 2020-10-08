@@ -174,3 +174,90 @@ export interface IsingResponse {
   mobius_enum_rel_diff: number;
   finite_size_log_z_shift: number;
 }
+
+export interface CasimirResponse {
+  casimir_sweep: {
+    points: {
+      aspect_ratio: number;
+      length: number;
+      mobius_casimir: number;
+      annulus_casimir: number;
+    }[];
+  };
+  weyl_staircase: {
+    lambda_max: number;
+    area_coefficient: number;
+    perimeter_coefficient: number;
+    max_staircase_residual: number;
+  };
+  selberg_trace: {
+    t: number;
+    spectral_trace: number;
+    orbit_trace: number;
+    rel_diff: number;
+  } | null;
+}
+
+export interface GeodesicsResponse {
+  trajectory: {
+    total_arc_length: number;
+    seam_crossings: number;
+    final_position: [number, number];
+    points_3d: [number, number, number][];
+    flat_points: [number, number][];
+  };
+  conformal: {
+    max_beltrami_mu: number;
+    boundary_centerline_linking: number;
+  };
+  gauss_bonnet: {
+    integral_k_da: number;
+    integral_kg_ds: number;
+    euler_defect: number;
+    willmore_energy: number;
+  };
+}
+
+export interface HodgeResponse {
+  stiefel_whitney: {
+    is_cocycle: boolean;
+    is_coboundary_trivial: boolean;
+    longitudinal_pairing_mod2: number;
+    cohomology_betti_z2: [number, number, number];
+  };
+  twisted_homology: {
+    twisted_betti: [number, number, number];
+    euler_characteristic: number;
+  };
+  hodge_untwisted: { num_harmonic_modes: number; lowest_nonzero_eigenvalue: number };
+  hodge_twisted: { num_harmonic_modes: number; lowest_nonzero_eigenvalue: number };
+}
+
+export interface PdeResponse {
+  heat_pde: {
+    steps: number;
+    initial_l2_norm: number;
+    final_l2_norm: number;
+    estimated_decay_rate: number;
+  };
+  wave_pde: {
+    steps: number;
+    initial_energy: number;
+    max_relative_energy_drift: number;
+  };
+  fock_crosscap: {
+    modular_t: number;
+    fock_overlap: number;
+    hatted_eta_reference: number;
+    rel_diff: number;
+  };
+  tadpole_so32: {
+    chan_paton_n: number;
+    dilaton_tadpole_amplitude: number;
+    is_tadpole_cancelled: boolean;
+  };
+  orbifold: {
+    radius: number;
+    s_duality_rel_diff_dd106: number;
+  };
+}

@@ -1,15 +1,20 @@
 import {
   DomainAndChartsView,
+  drawCasimirChart,
   drawConvergenceChart,
   drawHeatChart,
   drawWorldsheetChart,
 } from "./domain_view";
 import type {
+  CasimirResponse,
   DeterminantResponse,
+  GeodesicsResponse,
   GeometryResponse,
   HeatTraceResponse,
+  HodgeResponse,
   IsingResponse,
   LabRequest,
+  PdeResponse,
   SpectrumResponse,
   TopologyResponse,
   WorldsheetResponse,
@@ -107,13 +112,17 @@ async function refreshAll(): Promise<void> {
   statusEl.style.color = "#38bdf8";
 
   try {
-    const [geom, topo, spec, heat, ws, ising] = await Promise.all([
+    const [geom, topo, spec, heat, ws, ising, casimir, geo, hodge, pde] = await Promise.all([
       postJson<GeometryResponse>("/api/geometry", payload),
       postJson<TopologyResponse>("/api/topology", payload),
       postJson<SpectrumResponse>("/api/spectrum", payload),
       postJson<HeatTraceResponse>("/api/heat-trace", payload),
       postJson<WorldsheetResponse>("/api/worldsheet", payload),
       postJson<IsingResponse>("/api/ising", payload),
+      postJson<CasimirResponse>("/api/casimir", payload),
+      postJson<GeodesicsResponse>("/api/geodesics", payload),
+      postJson<HodgeResponse>("/api/hodge", payload),
+      postJson<PdeResponse>("/api/pde", payload),
     ]);
     let det: DeterminantResponse | null = null;
     if (payload.surface !== "klein") {
@@ -127,6 +136,7 @@ async function refreshAll(): Promise<void> {
 
     const viewMode = ctrlView.value;
     glView.setData(geom, spec, viewMode);
+    glView.setGeodesic(geo.trajectory.points_3d, geo.trajectory.flat_points);
     domainView.setData(geom, topo, spec);
 
     transportBadge.textContent = `1-loop normal dot: ${geom.transport.normal_dot_product.toFixed(4)} (${
@@ -138,6 +148,8 @@ async function refreshAll(): Promise<void> {
     renderTopologyPanel(topo, geom);
     renderDeterminantPanel(heat, det);
     renderWorldsheetPanel(ws, ising);
+    renderCasimirPanel(casimir, geo);
+    renderHodgePanel(hodge, pde);
   } catch (err) {
     if (reqId !== currentRequestId) return;
     const message = err instanceof Error ? err.message : String(err);
@@ -258,6 +270,60 @@ function renderWorldsheetPanel(ws: WorldsheetResponse, ising: IsingResponse): vo
       <h4>Worldsheet Perturbative Scope</h4>
       <p>${ws.summary.oscillator_parity_convention}</p>
       <p>${ws.summary.tadpole_assumption_note}</p>
+    </div>
+  `;
+}
+
+function renderCasimirPanel(cas: CasimirResponse, geo: GeodesicsResponse): void {
+  drawCasimirChart(el<HTMLCanvasElement>("chart-casimir"), cas);
+  const cards = el<HTMLDivElement>("casimir-cards");
+  const selbergLine = cas.selberg_trace
+    ? `<p>Selberg trace rel diff: ${cas.selberg_trace.rel_diff.toExponential(2)}</p>`
+    : "<p>Selberg trace: enabled for Mobius strips</p>";
+  cards.innerHTML = `
+    <div class="info-card">
+      <h4>Riemannian Geodesic &amp; Linking</h4>
+      <p>Arc length: ${geo.trajectory.total_arc_length.toFixed(4)} | Seam crossings: ${geo.trajectory.seam_crossings}</p>
+      <p>Max Beltrami |mu|: ${geo.conformal.max_beltrami_mu.toExponential(3)}</p>
+      <p>Lk(dM, centerline): ${geo.conformal.boundary_centerline_linking.toFixed(4)}</p>
+    </div>
+    <div class="info-card">
+      <h4>Gauss-Bonnet &amp; Willmore Energy</h4>
+      <p>int K dA: ${geo.gauss_bonnet.integral_k_da.toFixed(5)} | int kg ds: ${geo.gauss_bonnet.integral_kg_ds.toFixed(5)}</p>
+      <p>Euler defect: ${geo.gauss_bonnet.euler_defect.toExponential(2)} | Willmore: ${geo.gauss_bonnet.willmore_energy.toFixed(4)}</p>
+    </div>
+    <div class="info-card">
+      <h4>Weyl Staircase &amp; Selberg Trace</h4>
+      <p>Area coeff: ${cas.weyl_staircase.area_coefficient.toFixed(5)} | Perim coeff: ${cas.weyl_staircase.perimeter_coefficient.toFixed(5)}</p>
+      ${selbergLine}
+    </div>
+  `;
+}
+
+function renderHodgePanel(hodge: HodgeResponse, pde: PdeResponse): void {
+  const cards = el<HTMLDivElement>("hodge-cards");
+  cards.innerHTML = `
+    <div class="info-card">
+      <h4>Stiefel-Whitney w1 &amp; Twisted Homology</h4>
+      <p>w1 cocycle / trivial: ${hodge.stiefel_whitney.is_cocycle} / ${hodge.stiefel_whitney.is_coboundary_trivial}</p>
+      <p>Longitudinal pairing (mod 2): ${hodge.stiefel_whitney.longitudinal_pairing_mod2}</p>
+      <p>H*(M; Z^w) Betti: [${hodge.twisted_homology.twisted_betti.join(", ")}] (chi=${hodge.twisted_homology.euler_characteristic})</p>
+    </div>
+    <div class="info-card">
+      <h4>DEC Hodge 1-Laplacian</h4>
+      <p>Untwisted harmonic modes: ${hodge.hodge_untwisted.num_harmonic_modes} (lambda_1=${hodge.hodge_untwisted.lowest_nonzero_eigenvalue.toFixed(4)})</p>
+      <p>Twisted harmonic modes: ${hodge.hodge_twisted.num_harmonic_modes} (lambda_1=${hodge.hodge_twisted.lowest_nonzero_eigenvalue.toFixed(4)})</p>
+    </div>
+    <div class="info-card">
+      <h4>Time-Domain Heat &amp; Wave Steppers</h4>
+      <p>Crank-Nicolson decay rate: ${pde.heat_pde.estimated_decay_rate.toFixed(5)} (||u||: ${pde.heat_pde.initial_l2_norm.toFixed(3)} -> ${pde.heat_pde.final_l2_norm.toFixed(3)})</p>
+      <p>Symplectic Newmark energy drift: ${pde.wave_pde.max_relative_energy_drift.toExponential(2)}</p>
+    </div>
+    <div class="info-card">
+      <h4>Fock Crosscap, Orbifold &amp; SO(32)</h4>
+      <p>Fock &lt;B|q^H|C&gt; rel diff: ${pde.fock_crosscap.rel_diff.toExponential(2)}</p>
+      <p>Z2 orbifold S-duality dd106 diff: ${pde.orbifold.s_duality_rel_diff_dd106.toExponential(2)}</p>
+      <p>SO(32) dilaton tadpole: ${pde.tadpole_so32.dilaton_tadpole_amplitude.toExponential(2)} (cancelled=${pde.tadpole_so32.is_tadpole_cancelled})</p>
     </div>
   `;
 }

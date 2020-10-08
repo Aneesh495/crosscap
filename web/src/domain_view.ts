@@ -1,4 +1,5 @@
 import type {
+  CasimirResponse,
   GeometryResponse,
   HeatTraceResponse,
   SpectrumResponse,
@@ -234,6 +235,24 @@ export function drawWorldsheetChart(canvas: HTMLCanvasElement, ws: WorldsheetRes
     [yF64, yDd],
     ["#fb923c", "#38bdf8"],
     `Mobius P-Duality log10 Rel Error (f64 orange vs dd106 cyan)`
+  );
+}
+
+export function drawCasimirChart(canvas: HTMLCanvasElement, cas: CasimirResponse): void {
+  const ctx = prepareChart(canvas);
+  if (!ctx || cas.casimir_sweep.points.length === 0) return;
+  const xs = cas.casimir_sweep.points.map((p) => p.aspect_ratio);
+  const yMob = cas.casimir_sweep.points.map((p) => p.mobius_casimir);
+  const yAnn = cas.casimir_sweep.points.map((p) => p.annulus_casimir);
+  plotXY(
+    ctx,
+    canvas.clientWidth,
+    canvas.clientHeight,
+    42,
+    xs,
+    [yMob, yAnn],
+    ["#fb923c", "#38bdf8"],
+    `Casimir Energy E_C(rho) (Mobius orange vs Annulus cyan)`
   );
 }
 
