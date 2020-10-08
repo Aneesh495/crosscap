@@ -122,6 +122,8 @@
       <button role="tab" aria-selected="false" data-tab="topology" class="tab-btn">Topology &amp; Homology</button>
       <button role="tab" aria-selected="false" data-tab="traces" class="tab-btn">Heat Trace &amp; Determinants</button>
       <button role="tab" aria-selected="false" data-tab="worldsheet" class="tab-btn">Worldsheet &amp; Ising</button>
+      <button role="tab" aria-selected="false" data-tab="casimir" class="tab-btn">Casimir &amp; Geodesics</button>
+      <button role="tab" aria-selected="false" data-tab="hodge" class="tab-btn">Hodge, w1 &amp; PDEs</button>
     </div>
 
     <div id="panel-spectrum" class="tab-panel active" role="tabpanel">
@@ -171,6 +173,23 @@
           <div id="worldsheet-cards" class="panel-cards"></div>
         </div>
       </div>
+    </div>
+
+    <div id="panel-casimir" class="tab-panel" role="tabpanel">
+      <div class="panel-grid">
+        <div>
+          <h3>Casimir Energy E_C vs Aspect Ratio rho</h3>
+          <canvas id="chart-casimir" class="chart-canvas"></canvas>
+        </div>
+        <div>
+          <h3>Geodesics, Gauss-Bonnet &amp; Selberg Trace</h3>
+          <div id="casimir-cards" class="panel-cards"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-hodge" class="tab-panel" role="tabpanel">
+      <div id="hodge-cards" class="panel-cards"></div>
     </div>
   </section>
 
