@@ -1,20 +1,24 @@
 //! Core typed units, mathematical conventions, precision primitives,
 //! and provenance contracts for the Crosscap laboratory.
 
+pub mod bigfloat;
 pub mod complex_dd;
 pub mod contracts;
 pub mod dd_real;
 pub mod error;
+pub mod interval;
 pub mod manifest;
 pub mod qd_real;
 pub mod rational;
 pub mod series;
 pub mod units;
 
+pub use bigfloat::BigFloat;
 pub use complex_dd::{evaluate_jacobi_thetas_dd, JacobiThetaTriple};
 pub use contracts::{DeterministicRng, ResourceLimits, ToleranceProfile};
 pub use dd_real::{quick_two_sum, two_prod, two_sum, DdComplex, DdReal, NeumaierSum};
 pub use error::{CrosscapError, Result};
+pub use interval::{next_down_f64, next_up_f64, Interval64, IntervalComplex};
 pub use manifest::{
     canonical_json_sha256, sha256_hex, AcceptanceBundle, ConventionsManifest, EnvironmentRecord,
     GateRecord, GateStatus, SourceInputsManifest,
