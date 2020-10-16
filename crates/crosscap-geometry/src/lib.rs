@@ -2,7 +2,9 @@
 //! pullback differential geometry, and tangent/normal frame transport.
 
 pub mod atlas;
+pub mod billiards;
 pub mod conformal;
+pub mod deformation;
 pub mod embedding;
 pub mod extrinsic_flows;
 pub mod geodesics;
@@ -11,7 +13,9 @@ pub mod sadowsky;
 pub mod transport;
 
 pub use atlas::{build_two_chart_atlas, AtlasChart, AtlasTransition, OrientationAtlas};
+pub use billiards::{trace_flat_billiard, BilliardHitKind, BilliardSegment, BilliardTraceReport};
 pub use conformal::{analyze_conformal_and_linking, ConformalDistortionReport};
+pub use deformation::{sweep_radius_deformation, DeformationSample, DeformationSweepReport};
 pub use embedding::{
     EmbeddingDiagnostics, EmbeddingProfile, MetricTensor2, SurfacePoint3,
 };
