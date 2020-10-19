@@ -2,6 +2,7 @@
 //! half-edge cell complexes, boundary cycle extraction, chain complexes,
 //! orientability obstruction certificates, Z2 homology, and integral Smith Normal Form homology.
 
+pub mod barycentric_dual;
 pub mod builders;
 pub mod chains;
 pub mod cohomology;
@@ -11,6 +12,8 @@ pub mod mayer_vietoris;
 pub mod simplicial_cover;
 pub mod subdivision;
 pub mod twisted_homology;
+
+pub use barycentric_dual::{build_barycentric_dual, DualCellComplex};
 
 pub use builders::{
     build_degenerate_edge_mesh, build_disconnected_mesh, build_quotient_mesh,
