@@ -11,6 +11,7 @@ pub mod preconditioners;
 pub mod shape_sensitivity;
 pub mod solver;
 pub mod sparse;
+pub mod spectral_dos;
 pub mod wave_stepper;
 
 pub use assembly::{
@@ -29,4 +30,5 @@ pub use solver::{
     GeneralizedEigenSolver, RefinementLevelResult, RefinementStudyResult,
 };
 pub use sparse::{CooMatrix, CsrMatrix, SymMatrix};
+pub use spectral_dos::{compute_chebyshev_dos, ChebyshevDosReport};
 pub use wave_stepper::{run_newmark_wave, WavePropagationReport};
