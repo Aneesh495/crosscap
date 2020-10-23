@@ -5,6 +5,8 @@ pub mod analytic_modes;
 pub mod determinant;
 pub mod epstein_zeta;
 pub mod heat_kernel;
+pub mod kronecker_limit;
+pub mod robin_modes;
 pub mod selberg_trace;
 pub mod spectral_zeta_table;
 pub mod weyl_asymptotics;
@@ -24,6 +26,8 @@ pub use heat_kernel::{
     compare_heat_trace_methods, heat_trace_cover_images_dd, heat_trace_cover_images_f64,
     heat_trace_mode_sum_dd, heat_trace_mode_sum_f64, HeatTraceComparison, HeatTracePoint,
 };
+pub use kronecker_limit::{compute_local_heat_profile, LocalHeatProfilePoint, LocalHeatProfileReport};
+pub use robin_modes::{enumerate_robin_spectrum, solve_robin_transverse_roots, RobinMode, RobinSpectrumReport};
 pub use selberg_trace::{verify_periodic_orbit_trace_formula, TraceFormulaComparison};
 pub use spectral_zeta_table::{
     build_precision_ladder, compute_spectral_zeta_summary, hatted_eta_mobius_qd212,
