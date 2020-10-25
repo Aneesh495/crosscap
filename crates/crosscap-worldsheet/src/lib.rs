@@ -6,9 +6,11 @@ pub mod crosscap_states;
 pub mod ising;
 pub mod ising_correlators;
 pub mod ising_pfaffian;
+pub mod lu_wu_matrix;
 pub mod modular;
 pub mod open_descendants;
 pub mod orbifold_partition;
+pub mod vertex_correlator;
 
 pub use correlator::{
     compare_correlator_images_vs_fem, greens_function_images, CorrelatorComparison,
@@ -28,6 +30,7 @@ pub use ising_correlators::{
 pub use ising_pfaffian::{
     onsager_bulk_log_z_per_site, run_ising_finite_size_scaling, IsingScalingPoint,
 };
+pub use lu_wu_matrix::{evaluate_skew_pfaffian_abs, kaufman_torus_log_z_exact, LuWuProductReport};
 pub use modular::{
     channel_identity_sweep, dedekind_eta_dd, hatted_eta_mobius_dd, hatted_eta_mobius_direct_f64,
     verify_mobius_p_identity_dd, ChannelIdentityPoint, ChannelSweepReport,
@@ -37,3 +40,4 @@ pub use open_descendants::{
     evaluate_bosonic_open_descendant_tadpole, OpenDescendantTadpoleReport,
 };
 pub use orbifold_partition::{evaluate_z2_orbifold_partition, OrbifoldPartitionReport};
+pub use vertex_correlator::{evaluate_rp2_vertex_correlator, CrosscapVertexCorrelatorReport};
