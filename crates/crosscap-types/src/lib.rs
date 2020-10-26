@@ -3,18 +3,22 @@
 
 pub mod bigfloat;
 pub mod complex_dd;
+pub mod complex_qd;
 pub mod contracts;
 pub mod dd_real;
 pub mod error;
 pub mod interval;
 pub mod manifest;
+pub mod polynomial;
 pub mod qd_real;
 pub mod rational;
 pub mod series;
+pub mod tensor2d;
 pub mod units;
 
 pub use bigfloat::BigFloat;
 pub use complex_dd::{evaluate_jacobi_thetas_dd, JacobiThetaTriple};
+pub use complex_qd::{evaluate_jacobi_thetas_pure_imag_qd, pi_qd_212, sin_cos_qd, QdComplex};
 pub use contracts::{DeterministicRng, ResourceLimits, ToleranceProfile};
 pub use dd_real::{quick_two_sum, two_prod, two_sum, DdComplex, DdReal, NeumaierSum};
 pub use error::{CrosscapError, Result};
@@ -23,9 +27,11 @@ pub use manifest::{
     canonical_json_sha256, sha256_hex, AcceptanceBundle, ConventionsManifest, EnvironmentRecord,
     GateRecord, GateStatus, SourceInputsManifest,
 };
+pub use polynomial::{composite_gl_integrate_dd, eval_legendre_dd, gauss_legendre_rule_dd, Poly64};
 pub use qd_real::QdReal;
 pub use rational::{exact_strip_frequency_coeff, BigRational};
 pub use series::{richardson_extrapolate, wynn_epsilon_accelerate, PowerSeries};
+pub use tensor2d::{Christoffel2, Jacobian2, RiemannianMetric2};
 pub use units::{
     AspectRatio, BoundaryCondition, CutoffScale, Length, MassRegulator, PrecisionProfile,
     SeamOrientation, SurfaceKind, TwistSector, Width,
