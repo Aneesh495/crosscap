@@ -4,10 +4,13 @@
 pub mod atlas;
 pub mod billiards;
 pub mod conformal;
+pub mod curvature_flows;
 pub mod deformation;
 pub mod embedding;
+pub mod exterior_calculus;
 pub mod extrinsic_flows;
 pub mod geodesics;
+pub mod isometric_immersion;
 pub mod quotient;
 pub mod sadowsky;
 pub mod transport;
@@ -15,15 +18,18 @@ pub mod transport;
 pub use atlas::{build_two_chart_atlas, AtlasChart, AtlasTransition, OrientationAtlas};
 pub use billiards::{trace_flat_billiard, BilliardHitKind, BilliardSegment, BilliardTraceReport};
 pub use conformal::{analyze_conformal_and_linking, ConformalDistortionReport};
+pub use curvature_flows::{run_extrinsic_smoothing_flow, CurvatureFlowReport};
 pub use deformation::{sweep_radius_deformation, DeformationSample, DeformationSweepReport};
 pub use embedding::{
     EmbeddingDiagnostics, EmbeddingProfile, MetricTensor2, SurfacePoint3,
 };
+pub use exterior_calculus::{hodge_star_1_form, verify_stokes_and_seam_pullback, Form1, StokesVerificationReport};
 pub use extrinsic_flows::{verify_gauss_bonnet_and_willmore, GaussBonnetAndWillmoreReport};
 pub use geodesics::{
     enumerate_flat_periodic_orbits, integrate_riemannian_geodesic, GeodesicTrajectory,
     PeriodicOrbitRecord,
 };
+pub use isometric_immersion::{evaluate_wunderlich_strip_benchmark, WunderlichBandReport};
 pub use quotient::{
     BoundaryLoopDesc, CoverLift, DomainPoint, QuotientDomain,
 };
