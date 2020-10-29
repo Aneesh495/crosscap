@@ -1,6 +1,7 @@
 //! Original sparse/dense linear algebra, matched P1 FEM and finite-difference
 //! operators, quotient seam projection matrices, and generalized eigensolvers.
 
+pub mod amg_coarsener;
 pub mod assembly;
 pub mod double_cover_proj;
 pub mod heat_stepper;
@@ -12,8 +13,10 @@ pub mod shape_sensitivity;
 pub mod solver;
 pub mod sparse;
 pub mod spectral_dos;
+pub mod steklov_modes;
 pub mod wave_stepper;
 
+pub use amg_coarsener::{solve_amg_vcycle, AmgSolveReport};
 pub use assembly::{
     assemble_fd_quotient, assemble_naive_untwisted_faulty, assemble_p1_quotient,
     AssembledOperator, FemAssemblyConfig,
@@ -31,4 +34,5 @@ pub use solver::{
 };
 pub use sparse::{CooMatrix, CsrMatrix, SymMatrix};
 pub use spectral_dos::{compute_chebyshev_dos, ChebyshevDosReport};
+pub use steklov_modes::{enumerate_analytic_steklov_eigenvalues, solve_steklov_fem_schur, SteklovComparisonReport};
 pub use wave_stepper::{run_newmark_wave, WavePropagationReport};
