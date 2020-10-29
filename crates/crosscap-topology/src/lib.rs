@@ -2,18 +2,26 @@
 //! half-edge cell complexes, boundary cycle extraction, chain complexes,
 //! orientability obstruction certificates, Z2 homology, and integral Smith Normal Form homology.
 
+pub mod alexander_duality;
 pub mod barycentric_dual;
 pub mod builders;
+pub mod cech_nerve;
 pub mod chains;
 pub mod cohomology;
 pub mod halfedge;
 pub mod homology;
 pub mod mayer_vietoris;
+pub mod persistent_homology;
 pub mod simplicial_cover;
 pub mod subdivision;
 pub mod twisted_homology;
 
+pub use alexander_duality::{analyze_mod2_intersection_form, IntersectionPairingReport};
 pub use barycentric_dual::{build_barycentric_dual, DualCellComplex};
+pub use cech_nerve::{build_cech_good_cover_nerve, SimplicialNerve};
+pub use persistent_homology::{
+    compute_lower_star_persistence, PersistenceBarcodeReport, PersistencePair,
+};
 
 pub use builders::{
     build_degenerate_edge_mesh, build_disconnected_mesh, build_quotient_mesh,
