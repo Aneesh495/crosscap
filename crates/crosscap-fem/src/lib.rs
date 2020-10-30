@@ -5,11 +5,18 @@ pub mod amg_coarsener;
 pub mod assembly;
 pub mod double_cover_proj;
 pub mod heat_stepper;
+pub mod helmholtz_greens;
 pub mod hodge_laplacian;
 pub mod multigrid;
 pub mod p2_fem;
 pub mod preconditioners;
+pub mod raviart_thomas;
 pub mod shape_sensitivity;
+
+#[cfg(test)]
+mod topology_link {
+    pub use crosscap_topology::{build_quotient_mesh, MeshSpec};
+}
 pub mod solver;
 pub mod sparse;
 pub mod spectral_dos;
@@ -23,10 +30,12 @@ pub use assembly::{
 };
 pub use double_cover_proj::{compare_quotient_vs_double_cover, CoverComparisonReport};
 pub use heat_stepper::{run_crank_nicolson_heat, HeatDiffusionReport, HeatStepSnapshot};
+pub use helmholtz_greens::{verify_helmholtz_reciprocity, HelmholtzGreenReport};
 pub use hodge_laplacian::{solve_hodge_1_laplacian, HodgeSpectrumReport};
 pub use multigrid::{build_quotient_prolongation, solve_two_grid_helmholtz, MultigridSolveReport};
 pub use p2_fem::{assemble_p2_quotient, verify_p2_fourth_order_convergence, P2ConvergenceSummary};
 pub use preconditioners::{householder_qr_eigenvalues, IncompleteCholesky0};
+pub use raviart_thomas::{solve_mixed_rt0_quotient, MixedRt0Report};
 pub use shape_sensitivity::{verify_eigenvalue_shape_sensitivity, ShapeSensitivityReport};
 pub use solver::{
     operator_spectral_residual_check, run_refinement_study, DegeneracyCluster, EigenSolveResult,
