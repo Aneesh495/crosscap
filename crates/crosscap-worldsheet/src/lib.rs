@@ -1,17 +1,22 @@
 //! Unoriented worldsheet open/closed channel identities (Annulus, Mobius, Klein),
 //! exact 2D Ising partition functions on non-orientable lattices, and cover-image correlators.
 
+pub mod cft_characters;
 pub mod correlator;
 pub mod crosscap_states;
 pub mod ising;
 pub mod ising_correlators;
 pub mod ising_pfaffian;
+pub mod lattice_correlation_mc;
 pub mod lu_wu_matrix;
 pub mod modular;
 pub mod open_descendants;
 pub mod orbifold_partition;
 pub mod vertex_correlator;
 
+pub use cft_characters::{
+    evaluate_ising_characters_dd, verify_ising_cft_crosscap_duality, IsingCharacterTriple,
+};
 pub use correlator::{
     compare_correlator_images_vs_fem, greens_function_images, CorrelatorComparison,
 };
@@ -30,6 +35,7 @@ pub use ising_correlators::{
 pub use ising_pfaffian::{
     onsager_bulk_log_z_per_site, run_ising_finite_size_scaling, IsingScalingPoint,
 };
+pub use lattice_correlation_mc::{run_ising_wolff_mc, IsingWolffReport};
 pub use lu_wu_matrix::{evaluate_skew_pfaffian_abs, kaufman_torus_log_z_exact, LuWuProductReport};
 pub use modular::{
     channel_identity_sweep, dedekind_eta_dd, hatted_eta_mobius_dd, hatted_eta_mobius_direct_f64,
