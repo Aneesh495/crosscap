@@ -4,6 +4,7 @@
 pub mod cft_characters;
 pub mod correlator;
 pub mod crosscap_states;
+pub mod free_fermion_strip;
 pub mod ising;
 pub mod ising_correlators;
 pub mod ising_pfaffian;
@@ -12,6 +13,9 @@ pub mod lu_wu_matrix;
 pub mod modular;
 pub mod open_descendants;
 pub mod orbifold_partition;
+pub mod potts_strip;
+pub mod superstring_nsr;
+pub mod tricritical_cft;
 pub mod vertex_correlator;
 
 pub use cft_characters::{
@@ -24,6 +28,7 @@ pub use crosscap_states::{
     compute_fock_crosscap_coefficients, enumerate_fock_states_exact,
     verify_fock_crosscap_overlap, CrosscapOverlapReport,
 };
+pub use free_fermion_strip::{verify_majorana_c_half_casimir_scaling, MajoranaChainReport};
 pub use ising::{
     compare_ising_enumeration_vs_transfer, ising_exact_enumeration, ising_transfer_matrix,
     IsingBoundary, IsingComparisonReport, IsingObservables,
@@ -46,4 +51,7 @@ pub use open_descendants::{
     evaluate_bosonic_open_descendant_tadpole, OpenDescendantTadpoleReport,
 };
 pub use orbifold_partition::{evaluate_z2_orbifold_partition, OrbifoldPartitionReport};
+pub use potts_strip::{compare_q3_potts_mobius_vs_enum, PottsMobiusReport};
+pub use superstring_nsr::{verify_type_i_nsr_gso_cancellation, NsrSuperstringGsoReport};
+pub use tricritical_cft::{verify_tricritical_ising_cft, TricriticalCftReport};
 pub use vertex_correlator::{evaluate_rp2_vertex_correlator, CrosscapVertexCorrelatorReport};
