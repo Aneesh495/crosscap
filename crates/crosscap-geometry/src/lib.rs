@@ -9,8 +9,10 @@ pub mod deformation;
 pub mod embedding;
 pub mod exterior_calculus;
 pub mod extrinsic_flows;
+pub mod geodesic_shooting;
 pub mod geodesics;
 pub mod isometric_immersion;
+pub mod minimal_mobius;
 pub mod quotient;
 pub mod sadowsky;
 pub mod transport;
@@ -25,11 +27,13 @@ pub use embedding::{
 };
 pub use exterior_calculus::{hodge_star_1_form, verify_stokes_and_seam_pullback, Form1, StokesVerificationReport};
 pub use extrinsic_flows::{verify_gauss_bonnet_and_willmore, GaussBonnetAndWillmoreReport};
+pub use geodesic_shooting::{shoot_homotopy_geodesics, GeodesicBvpReport, HomotopyGeodesicShot};
 pub use geodesics::{
     enumerate_flat_periodic_orbits, integrate_riemannian_geodesic, GeodesicTrajectory,
     PeriodicOrbitRecord,
 };
 pub use isometric_immersion::{evaluate_wunderlich_strip_benchmark, WunderlichBandReport};
+pub use minimal_mobius::{meeks_minimal_mobius_point, verify_meeks_minimal_mobius, MinimalMobiusReport};
 pub use quotient::{
     BoundaryLoopDesc, CoverLift, DomainPoint, QuotientDomain,
 };
