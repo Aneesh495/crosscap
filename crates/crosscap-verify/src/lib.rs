@@ -4,6 +4,7 @@
 //! and bounded Ising replay directly from raw saved artifacts.
 
 pub mod controls;
+pub mod enclosure_checks;
 pub mod replay_oracles;
 
 use std::collections::BTreeMap;
