@@ -643,6 +643,7 @@ pub fn run_acceptance_campaign(
     // or marked Passed only when verified artifacts exist!)
     let walkthrough_dir = out_dir.join("figures");
     let _wt = crate::walkthrough::execute_integrated_walkthrough(&walkthrough_dir, run_id)?;
+    crate::studies_driver::generate_extended_study_datasets(out_dir)?;
     let has_thesis = Path::new("docs/thesis/THESIS.md").is_file();
     let has_web_dist = Path::new("web/dist/main.js").is_file();
 

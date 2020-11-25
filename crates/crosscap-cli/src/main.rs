@@ -2,6 +2,7 @@
 
 mod acceptance;
 mod campaigns;
+mod studies_driver;
 mod svg_export;
 mod walkthrough;
 
@@ -78,6 +79,22 @@ enum Cmd {
         #[arg(long, default_value = "web")]
         web_root: PathBuf,
     },
+    Studies {
+        #[arg(long)]
+        out: PathBuf,
+    },
+    Steklov {
+        #[arg(long, default_value_t = 1.0)]
+        width: f64,
+        #[arg(long, default_value_t = 4.0)]
+        length: f64,
+    },
+    SpectralFlow {
+        #[arg(long, default_value_t = 1.0)]
+        width: f64,
+        #[arg(long, default_value_t = 3.0)]
+        length: f64,
+    },
     Package {
         #[arg(long)]
         run_id: String,
@@ -149,6 +166,24 @@ fn main() -> ExitCode {
             })
         }
         Cmd::Serve { port, web_root } => serve_lab(ServerConfig::new(port, web_root), None),
+        Cmd::Studies { out } => studies_driver::generate_extended_study_datasets(&out),
+        Cmd::Steklov { width, length } => crosscap_fem::solve_steklov_fem_schur(
+            crosscap_types::SurfaceKind::Mobius,
+            width,
+            length,
+            8,
+            20,
+            crosscap_types::TwistSector::Untwisted,
+            6,
+        )
+        .map(|rep| println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default())),
+        Cmd::SpectralFlow { width, length } => crosscap_spectral::evaluate_mobius_spectral_flow(
+            width,
+            length,
+            crosscap_types::BoundaryCondition::Dirichlet,
+            16,
+        )
+        .map(|rep| println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default())),
         Cmd::Package { run_id, out } => package_release(&run_id, &out),
     };
 
