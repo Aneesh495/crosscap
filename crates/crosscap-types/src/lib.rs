@@ -12,6 +12,7 @@ pub mod manifest;
 pub mod polynomial;
 pub mod qd_real;
 pub mod rational;
+pub mod rational_matrix;
 pub mod series;
 pub mod tensor2d;
 pub mod units;
@@ -30,6 +31,7 @@ pub use manifest::{
 pub use polynomial::{composite_gl_integrate_dd, eval_legendre_dd, gauss_legendre_rule_dd, Poly64};
 pub use qd_real::QdReal;
 pub use rational::{exact_strip_frequency_coeff, BigRational};
+pub use rational_matrix::RationalMatrix;
 pub use series::{richardson_extrapolate, wynn_epsilon_accelerate, PowerSeries};
 pub use tensor2d::{Christoffel2, Jacobian2, RiemannianMetric2};
 pub use units::{
