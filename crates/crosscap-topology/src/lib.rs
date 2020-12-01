@@ -11,6 +11,7 @@ pub mod cohomology;
 pub mod covering_tower;
 pub mod halfedge;
 pub mod homology;
+pub mod lefschetz_fixed_point;
 pub mod mayer_vietoris;
 pub mod persistent_homology;
 pub mod pin_structures;
@@ -42,6 +43,7 @@ pub use halfedge::{EdgeRecord, FaceRecord, HalfEdgeComplex, HalfEdgeRecord, Vert
 pub use homology::{
     certify_orientability, compute_homology, HomologyReport, OrientabilityCertificate,
 };
+pub use lefschetz_fixed_point::{verify_simplicial_lefschetz_hopf_trace, LefschetzTraceReport};
 pub use mayer_vietoris::{analyze_mayer_vietoris, MayerVietorisDecomposition};
 pub use simplicial_cover::{
     compute_discrete_morse_summary, lift_longitudinal_loop_to_cover, DiscreteMorseSummary,
