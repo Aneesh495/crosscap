@@ -2,6 +2,7 @@
 //! Weyl small-t asymptotics, and regulated Gaussian Euclidean log-determinants.
 
 pub mod analytic_modes;
+pub mod bessel_lattice_sum;
 pub mod cutoff_zeta_bridge;
 pub mod determinant;
 pub mod eigenvalue_bounds;
@@ -20,6 +21,7 @@ pub mod weyl_asymptotics;
 pub use analytic_modes::{
     enumerate_analytic_modes, AnalyticMode, ModeFamily, SpectralQuery,
 };
+pub use bessel_lattice_sum::{bessel_k0, compare_bessel_images_vs_schwinger, BesselImageGreensReport};
 pub use cutoff_zeta_bridge::{compare_heat_cutoff_vs_zeta, CutoffBridgePoint, CutoffBridgeReport};
 pub use determinant::{
     compare_determinant_methods, compute_cutoff_determinant, compute_lattice_determinant,
