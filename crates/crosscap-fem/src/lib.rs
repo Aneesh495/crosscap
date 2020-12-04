@@ -5,6 +5,7 @@ pub mod adaptive_refinement;
 pub mod amg_coarsener;
 pub mod assembly;
 pub mod double_cover_proj;
+pub mod dtn_calderon;
 pub mod elastic_membrane;
 pub mod heat_stepper;
 pub mod helmholtz_greens;
@@ -29,6 +30,7 @@ pub(crate) mod topology_export {
 pub mod solver;
 pub mod sparse;
 pub mod spectral_dos;
+pub mod spectral_projector;
 pub mod steklov_modes;
 pub mod wave_stepper;
 
@@ -39,6 +41,7 @@ pub use assembly::{
     AssembledOperator, FemAssemblyConfig,
 };
 pub use double_cover_proj::{compare_quotient_vs_double_cover, CoverComparisonReport};
+pub use dtn_calderon::{construct_calderon_dtn_operator, CalderonDtnReport};
 pub use elastic_membrane::{compare_flat_vs_curved_mobius_mechanics, PullbackCurvatureShiftReport};
 pub use heat_stepper::{run_crank_nicolson_heat, HeatDiffusionReport, HeatStepSnapshot};
 pub use helmholtz_greens::{verify_helmholtz_reciprocity, HelmholtzGreenReport};
@@ -55,5 +58,6 @@ pub use solver::{
 };
 pub use sparse::{CooMatrix, CsrMatrix, SymMatrix};
 pub use spectral_dos::{compute_chebyshev_dos, ChebyshevDosReport};
+pub use spectral_projector::{extract_interior_spectrum_subspace, InteriorClusterReport};
 pub use steklov_modes::{enumerate_analytic_steklov_eigenvalues, solve_steklov_fem_schur, SteklovComparisonReport};
 pub use wave_stepper::{run_newmark_wave, WavePropagationReport};
