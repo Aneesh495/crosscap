@@ -11,6 +11,7 @@ pub mod ising_pfaffian;
 pub mod lattice_correlation_mc;
 pub mod lu_wu_matrix;
 pub mod modular;
+pub mod open_closed_duality_suite;
 pub mod open_descendants;
 pub mod orbifold_partition;
 pub mod potts_strip;
@@ -47,6 +48,7 @@ pub use modular::{
     verify_mobius_p_identity_dd, ChannelIdentityPoint, ChannelSweepReport,
     WorldsheetChannelSummary,
 };
+pub use open_closed_duality_suite::{run_worldsheet_duality_suite, DualityLadderReport};
 pub use open_descendants::{
     evaluate_bosonic_open_descendant_tadpole, OpenDescendantTadpoleReport,
 };
