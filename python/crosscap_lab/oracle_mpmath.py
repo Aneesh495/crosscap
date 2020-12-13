@@ -203,6 +203,77 @@ def zeta_determinant_mp(
     return log_det_prime
 
 
+def mobius_p_duality_mp(t: float, dps: int = 80) -> tuple[mp.mpf, mp.mpf, mp.mpf]:
+    """Verify Mobius P-duality open-channel hatted eta vs closed crosscap trace to 80 digits."""
+    mp.mp.dps = dps
+    t_mp = mp.mpf(str(t))
+    l_cl = 1 / (4 * t_mp)
+    q = mp.exp(-2 * mp.pi * t_mp)
+    pref_open = mp.exp(-mp.pi * t_mp / 12)
+    prod_open = mp.mpf(1)
+    qn = q
+    for n in range(1, 1024):
+        prod_open *= 1 + qn if n % 2 == 1 else 1 - qn
+        if abs(qn) < mp.mpf("1e-85"):
+            break
+        qn *= q
+    open_osc = 1 / (pref_open * prod_open)
+    closed_osc = mp.sqrt(2 * t_mp) / hatted_eta_mobius_mp(l_cl, dps=dps)
+    rel_err = abs(open_osc - closed_osc) / abs(open_osc)
+    return open_osc, closed_osc, rel_err
+
+
+def casimir_energy_mp(
+    surface: SurfaceStr,
+    width: float,
+    length: float,
+    bc: BcStr,
+    twist: TwistStr,
+    t0: float = 0.25,
+    dps: int = 50,
+) -> mp.mpf:
+    """Independent 50-digit mpmath evaluator for Casimir energy E_C = 1/2 * zeta_Delta(-1/2)."""
+    mp.mp.dps = dps
+    w = mp.mpf(str(width))
+    l = mp.mpf(str(length))
+    t0_mp = mp.mpf(str(t0))
+
+    area = 2 * w * l if surface == "DoubleCover" else w * l
+    perim = mp.mpf(0) if surface == "KleinBottle" else (4 * l if surface == "DoubleCover" else 2 * l)
+    bc_sign = 1 if bc == "Neumann" else (-1 if bc == "Dirichlet" else 0)
+    has_zero = (bc in ("Neumann", "Periodic")) and twist == "Untwisted"
+    n0 = mp.mpf(1 if has_zero else 0)
+
+    a0 = area / (4 * mp.pi)
+    a_half = bc_sign * perim / (8 * mp.sqrt(mp.pi))
+
+    def k_cover(t_val: mp.mpf) -> mp.mpf:
+        return _heat_cover_mp(surface, w, l, bc, twist, t_val)
+
+    def uv_integrand(u: mp.mpf) -> mp.mpf:
+        t = t0_mp * u * u
+        if t < mp.mpf("1e-4") * min(w * w, l * l):
+            return mp.mpf(0)
+        kt = k_cover(t)
+        asymp = a0 / t + a_half / mp.sqrt(t)
+        return (2 / (mp.sqrt(t0_mp) * u * u)) * (kt - asymp)
+
+    modes = analytic_modes_mp(surface, width, length, bc, twist, 150.0, dps=dps)
+    lam1 = next((mod.eigenvalue for mod in modes if mod.eigenvalue > mp.mpf("1e-12")), mp.mpf(1))
+    t_max = t0_mp + 65 / lam1
+
+    uv_int = mp.quad(uv_integrand, [0, 1])
+    ir_int = mp.quad(lambda t: (k_cover(t) - n0) / (t * mp.sqrt(t)), [t0_mp, t_max])
+    analytic = (
+        -mp.mpf(2) / 3 * a0 / (t0_mp * mp.sqrt(t0_mp))
+        - a_half / t0_mp
+        + 2 * n0 / mp.sqrt(t0_mp)
+    )
+    gamma_neg_half = -2 * mp.sqrt(mp.pi)
+    zeta_neg_half = (uv_int + ir_int + analytic) / gamma_neg_half
+    return mp.mpf("0.5") * zeta_neg_half
+
+
 def _theta_transverse_mp(w: mp.mpf, t: mp.mpf, bc: BcStr, reflected: bool) -> mp.mpf:
     alpha = t * (mp.pi / w) ** 2
     if alpha >= mp.pi:

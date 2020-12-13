@@ -152,6 +152,136 @@ def generate_all_figures(evidence_dir: pathlib.Path, out_dir: pathlib.Path) -> l
         dst.write_text(wt_svg.read_text(encoding="utf-8"), encoding="utf-8")
         written.append(dst)
 
+    # Fig 6: P1 vs P2 FEM Refinement Convergence
+    stud = evidence_dir / "studies_ext"
+    spec_art = evidence_dir / "spectrum_artifact.json"
+    f03 = stud / "03_fem_steklov_pde.json"
+    if spec_art.exists() and f03.exists():
+        sa = json.loads(spec_art.read_text(encoding="utf-8"))
+        d03 = json.loads(f03.read_text(encoding="utf-8"))
+        p1_pts = [
+            (math.log10(lvl["mesh_h"]), math.log10(max(err, 1e-12)))
+            for lvl, err in zip(sa["refinement"]["levels"], sa["refinement"]["errors_first_nonzero"])
+        ]
+        p2_lvls = d03["p2_fourth_order"]["levels"]
+        p2_pts = [
+            (math.log10(lvl["mesh_h"]), math.log10(max(lvl["rel_error_mode0"], 1e-12)))
+            for lvl in p2_lvls
+        ]
+        p6 = out_dir / "fig06_p1_vs_p2_fem_refinement.svg"
+        p6.write_text(
+            _line_plot_svg(
+                "Quotient FEM Convergence: P1 O(h^2) vs P2 O(h^4)",
+                "log10(h)",
+                "log10(rel_error)",
+                [("P1 FEM (Order ~2)", "#c2410c", p1_pts), ("P2 FEM (Order ~4)", "#0369a1", p2_pts)],
+                run_id,
+            ),
+            encoding="utf-8",
+        )
+        written.append(p6)
+
+    # Figs 7-10 from spectral extended dataset
+    f04 = stud / "04_spectral_casimir_flow.json"
+    if f04.exists():
+        d04 = json.loads(f04.read_text(encoding="utf-8"))
+        cas_mob = [(pt["aspect_ratio_l_over_w"], pt["mobius_casimir_energy"]) for pt in d04["casimir_sweep"]]
+        cas_ann = [(pt["aspect_ratio_l_over_w"], pt["annulus_casimir_energy"]) for pt in d04["casimir_sweep"]]
+        p7 = out_dir / "fig07_casimir_aspect_sweep.svg"
+        p7.write_text(
+            _line_plot_svg(
+                "Casimir Energy E_C(L/W): Mobius Twist Sign Crossover",
+                "Aspect ratio rho = L / W",
+                "E_C(W, L)",
+                [("Mobius Dirichlet", "#c2410c", cas_mob), ("Annulus Dirichlet", "#0369a1", cas_ann)],
+                run_id,
+            ),
+            encoding="utf-8",
+        )
+        written.append(p7)
+
+        flow_s0 = [(s["theta"], s["lowest_eigenvalues"][0]) for s in d04["spectral_flow"]["samples"]]
+        flow_s1 = [(s["theta"], s["lowest_eigenvalues"][1]) for s in d04["spectral_flow"]["samples"]]
+        p8 = out_dir / "fig08_spectral_flow_holonomy.svg"
+        p8.write_text(
+            _line_plot_svg(
+                "U(1) Seam-Holonomy Spectral Flow lambda_k(theta)",
+                "Seam holonomy theta in [0, 2*pi]",
+                "Eigenvalue lambda_k",
+                [("Ground branch lambda_0", "#0369a1", flow_s0), ("First excited lambda_1", "#0f766e", flow_s1)],
+                run_id,
+            ),
+            encoding="utf-8",
+        )
+        written.append(p8)
+
+        rob_pts0 = [(r["alpha"], r["lowest_eigenvalue"]) for r in d04["robin_sweep"]]
+        rob_pts1 = [(r["alpha"], r["modes"][1]["eigenvalue"]) for r in d04["robin_sweep"] if len(r["modes"]) > 1]
+        p9 = out_dir / "fig09_robin_boundary_crossover.svg"
+        p9.write_text(
+            _line_plot_svg(
+                "Robin Boundary Spectral Crossover (Neumann alpha=0 to Dirichlet)",
+                "Robin stiffness parameter alpha",
+                "Eigenvalue lambda_k",
+                [("Ground mode lam_0(alpha)", "#7c3aed", rob_pts0), ("Mode lam_1(alpha)", "#0369a1", rob_pts1)],
+                run_id,
+            ),
+            encoding="utf-8",
+        )
+        written.append(p9)
+
+        lh_mob = [(pt["sigma"], pt["mobius_local_k"]) for pt in d04["local_heat_profile"]["profile"]]
+        lh_ann = [(pt["sigma"], pt["annulus_local_k"]) for pt in d04["local_heat_profile"]["profile"]]
+        p10 = out_dir / "fig10_local_heat_profile.svg"
+        p10.write_text(
+            _line_plot_svg(
+                "Local Diagonal Heat Kernel Profile K(t; sigma) Across Strip Width",
+                "Transverse sigma in [0, W]",
+                "Local heat density K_line(sigma)",
+                [("Mobius K_M(sigma)", "#0369a1", lh_mob), ("Annulus K_A(sigma)", "#c2410c", lh_ann)],
+                run_id,
+            ),
+            encoding="utf-8",
+        )
+        written.append(p10)
+
+    # Fig 11: Geometry radius deformation Willmore energy
+    f01 = stud / "01_geometry_billiards_minimal.json"
+    if f01.exists():
+        d01 = json.loads(f01.read_text(encoding="utf-8"))
+        will_pts = [(s["parameter"], s["willmore_energy"]) for s in d01["radius_deformation"]["samples"]]
+        p11 = out_dir / "fig11_radius_willmore_deformation.svg"
+        p11.write_text(
+            _line_plot_svg(
+                "Extrinsic Willmore Bending Energy W = int H^2 dA vs Major Radius R",
+                "Major radius R",
+                "Willmore energy W(R)",
+                [("TwistedBand k=1", "#0f766e", will_pts)],
+                run_id,
+            ),
+            encoding="utf-8",
+        )
+        written.append(p11)
+
+    # Fig 12: Ising finite-size scaling (Mobius vs Cylinder vs Onsager)
+    ising_p = evidence_dir / "ising" / "finite_size_scaling.json"
+    if ising_p.exists():
+        isd = json.loads(ising_p.read_text(encoding="utf-8"))
+        m_pts = [(1.0 / (pt["n_sigma"] ** 2), pt["mobius_free_energy_per_site"]) for pt in isd]
+        c_pts = [(1.0 / (pt["n_sigma"] ** 2), pt["cylinder_free_energy_per_site"]) for pt in isd]
+        p12 = out_dir / "fig12_ising_finite_size_scaling.svg"
+        p12.write_text(
+            _line_plot_svg(
+                "Exact 2D Ising Free Energy Density at beta_c: Mobius vs Cylinder",
+                "1 / N_sigma^2",
+                "log Z / (N_sigma * N_tau)",
+                [("Mobius transfer", "#c2410c", m_pts), ("Cylinder transfer", "#0369a1", c_pts)],
+                run_id,
+            ),
+            encoding="utf-8",
+        )
+        written.append(p12)
+
     return written
 
 
