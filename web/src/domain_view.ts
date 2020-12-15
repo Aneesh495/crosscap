@@ -240,10 +240,10 @@ export function drawWorldsheetChart(canvas: HTMLCanvasElement, ws: WorldsheetRes
 
 export function drawCasimirChart(canvas: HTMLCanvasElement, cas: CasimirResponse): void {
   const ctx = prepareChart(canvas);
-  if (!ctx || cas.casimir_sweep.points.length === 0) return;
-  const xs = cas.casimir_sweep.points.map((p) => p.aspect_ratio);
-  const yMob = cas.casimir_sweep.points.map((p) => p.mobius_casimir);
-  const yAnn = cas.casimir_sweep.points.map((p) => p.annulus_casimir);
+  if (!ctx || cas.casimir_sweep.length === 0) return;
+  const xs = cas.casimir_sweep.map((p) => p.aspect_ratio_l_over_w);
+  const yMob = cas.casimir_sweep.map((p) => p.mobius_casimir_energy);
+  const yAnn = cas.casimir_sweep.map((p) => p.annulus_casimir_energy);
   plotXY(
     ctx,
     canvas.clientWidth,

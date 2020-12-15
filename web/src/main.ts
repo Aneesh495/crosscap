@@ -112,12 +112,16 @@ async function refreshAll(): Promise<void> {
   statusEl.style.color = "#38bdf8";
 
   try {
-    const [geom, topo, spec, heat, ws, ising, casimir, geo, hodge, pde] = await Promise.all([
+    const [geom, topo, spec, heat, ws] = await Promise.all([
       postJson<GeometryResponse>("/api/geometry", payload),
       postJson<TopologyResponse>("/api/topology", payload),
       postJson<SpectrumResponse>("/api/spectrum", payload),
       postJson<HeatTraceResponse>("/api/heat-trace", payload),
       postJson<WorldsheetResponse>("/api/worldsheet", payload),
+    ]);
+    if (reqId !== currentRequestId) return;
+
+    const [ising, casimir, geo, hodge, pde] = await Promise.all([
       postJson<IsingResponse>("/api/ising", payload),
       postJson<CasimirResponse>("/api/casimir", payload),
       postJson<GeodesicsResponse>("/api/geodesics", payload),
@@ -136,7 +140,7 @@ async function refreshAll(): Promise<void> {
 
     const viewMode = ctrlView.value;
     glView.setData(geom, spec, viewMode);
-    glView.setGeodesic(geo.trajectory.points_3d, geo.trajectory.flat_points);
+    glView.setGeodesic(geo.trajectory.points_3d, geo.trajectory.points_domain);
     domainView.setData(geom, topo, spec);
 
     transportBadge.textContent = `1-loop normal dot: ${geom.transport.normal_dot_product.toFixed(4)} (${
@@ -284,17 +288,17 @@ function renderCasimirPanel(cas: CasimirResponse, geo: GeodesicsResponse): void 
     <div class="info-card">
       <h4>Riemannian Geodesic &amp; Linking</h4>
       <p>Arc length: ${geo.trajectory.total_arc_length.toFixed(4)} | Seam crossings: ${geo.trajectory.seam_crossings}</p>
-      <p>Max Beltrami |mu|: ${geo.conformal.max_beltrami_mu.toExponential(3)}</p>
-      <p>Lk(dM, centerline): ${geo.conformal.boundary_centerline_linking.toFixed(4)}</p>
+      <p>Max Beltrami |mu|: ${geo.conformal.max_beltrami_modulus.toExponential(3)}</p>
+      <p>Lk(dM, centerline): ${geo.conformal.boundary_centerline_linking_number.toFixed(4)}</p>
     </div>
     <div class="info-card">
       <h4>Gauss-Bonnet &amp; Willmore Energy</h4>
-      <p>int K dA: ${geo.gauss_bonnet.integral_k_da.toFixed(5)} | int kg ds: ${geo.gauss_bonnet.integral_kg_ds.toFixed(5)}</p>
-      <p>Euler defect: ${geo.gauss_bonnet.euler_defect.toExponential(2)} | Willmore: ${geo.gauss_bonnet.willmore_energy.toFixed(4)}</p>
+      <p>int K dA: ${geo.gauss_bonnet.total_gauss_curvature_integral.toFixed(5)} | int kg ds: ${geo.gauss_bonnet.total_geodesic_curvature_integral.toFixed(5)}</p>
+      <p>Euler defect: ${geo.gauss_bonnet.gauss_bonnet_error.toExponential(2)} | Willmore: ${geo.gauss_bonnet.willmore_bending_energy.toFixed(4)}</p>
     </div>
     <div class="info-card">
       <h4>Weyl Staircase &amp; Selberg Trace</h4>
-      <p>Area coeff: ${cas.weyl_staircase.area_coefficient.toFixed(5)} | Perim coeff: ${cas.weyl_staircase.perimeter_coefficient.toFixed(5)}</p>
+      <p>Modes (&lt;=${cas.weyl_staircase.lambda_max}): ${cas.weyl_staircase.total_modes} | RMS fluc: ${cas.weyl_staircase.rms_fluctuation.toFixed(3)}</p>
       ${selbergLine}
     </div>
   `;
@@ -307,23 +311,23 @@ function renderHodgePanel(hodge: HodgeResponse, pde: PdeResponse): void {
       <h4>Stiefel-Whitney w1 &amp; Twisted Homology</h4>
       <p>w1 cocycle / trivial: ${hodge.stiefel_whitney.is_cocycle} / ${hodge.stiefel_whitney.is_coboundary_trivial}</p>
       <p>Longitudinal pairing (mod 2): ${hodge.stiefel_whitney.longitudinal_pairing_mod2}</p>
-      <p>H*(M; Z^w) Betti: [${hodge.twisted_homology.twisted_betti.join(", ")}] (chi=${hodge.twisted_homology.euler_characteristic})</p>
+      <p>H*(M; Z^w) rel Betti: [${hodge.twisted_homology.relative_twisted_betti.join(", ")}] (fund=${hodge.twisted_homology.has_twisted_fundamental_class})</p>
     </div>
     <div class="info-card">
       <h4>DEC Hodge 1-Laplacian</h4>
-      <p>Untwisted harmonic modes: ${hodge.hodge_untwisted.num_harmonic_modes} (lambda_1=${hodge.hodge_untwisted.lowest_nonzero_eigenvalue.toFixed(4)})</p>
-      <p>Twisted harmonic modes: ${hodge.hodge_twisted.num_harmonic_modes} (lambda_1=${hodge.hodge_twisted.lowest_nonzero_eigenvalue.toFixed(4)})</p>
+      <p>Untwisted harmonic modes: ${hodge.hodge_untwisted.num_harmonic_one_forms} (gap=${hodge.hodge_untwisted.smallest_nonzero_gap.toFixed(4)})</p>
+      <p>Twisted harmonic modes: ${hodge.hodge_twisted.num_harmonic_one_forms} (gap=${hodge.hodge_twisted.smallest_nonzero_gap.toFixed(4)})</p>
     </div>
     <div class="info-card">
       <h4>Time-Domain Heat &amp; Wave Steppers</h4>
-      <p>Crank-Nicolson decay rate: ${pde.heat_pde.estimated_decay_rate.toFixed(5)} (||u||: ${pde.heat_pde.initial_l2_norm.toFixed(3)} -> ${pde.heat_pde.final_l2_norm.toFixed(3)})</p>
+      <p>Crank-Nicolson decay rate: ${pde.heat_pde.final_empirical_decay_rate.toFixed(5)} (final ||u||^2: ${pde.heat_pde.final_l2_norm_sq.toFixed(3)})</p>
       <p>Symplectic Newmark energy drift: ${pde.wave_pde.max_relative_energy_drift.toExponential(2)}</p>
     </div>
     <div class="info-card">
       <h4>Fock Crosscap, Orbifold &amp; SO(32)</h4>
       <p>Fock &lt;B|q^H|C&gt; rel diff: ${pde.fock_crosscap.rel_diff.toExponential(2)}</p>
-      <p>Z2 orbifold S-duality dd106 diff: ${pde.orbifold.s_duality_rel_diff_dd106.toExponential(2)}</p>
-      <p>SO(32) dilaton tadpole: ${pde.tadpole_so32.dilaton_tadpole_amplitude.toExponential(2)} (cancelled=${pde.tadpole_so32.is_tadpole_cancelled})</p>
+      <p>Z2 orbifold S-duality dd106 diff: ${pde.orbifold.s_invariance_rel_err_dd106.toExponential(2)}</p>
+      <p>SO(32) dilaton tadpole: ${pde.tadpole_so32.total_closed_tadpole_sum.toExponential(2)} (cancelled=${pde.tadpole_so32.is_tadpole_cancelled})</p>
     </div>
   `;
 }
