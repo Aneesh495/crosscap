@@ -10,13 +10,17 @@ pub mod epstein_zeta;
 pub mod heat_invariants;
 pub mod heat_kernel;
 pub mod kronecker_limit;
+pub mod landau_levels_strip;
 pub mod neumann_dirichlet_dtn;
+pub mod ray_singer_torsion;
 pub mod robin_modes;
 pub mod selberg_trace;
 pub mod spectral_flow;
 pub mod spectral_zeta_table;
 pub mod twopoint_propagator;
 pub mod weyl_asymptotics;
+pub mod weyl_remainder_spectral;
+pub mod zeta_special_functions;
 
 pub use analytic_modes::{
     enumerate_analytic_modes, AnalyticMode, ModeFamily, SpectralQuery,
