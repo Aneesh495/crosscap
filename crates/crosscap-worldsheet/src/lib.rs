@@ -15,7 +15,9 @@ pub mod open_closed_duality_suite;
 pub mod open_descendants;
 pub mod orbifold_partition;
 pub mod potts_strip;
+pub mod su2_wzw_crosscap;
 pub mod superstring_nsr;
+pub mod tachyon_instability;
 pub mod tricritical_cft;
 pub mod vertex_correlator;
 
