@@ -4,8 +4,11 @@
 pub mod adaptive_refinement;
 pub mod amg_coarsener;
 pub mod assembly;
+pub mod biharmonic_plate;
+pub mod curved_shell_stiffness;
 pub mod double_cover_proj;
 pub mod dtn_calderon;
+pub mod eigen_deflation;
 pub mod elastic_membrane;
 pub mod heat_stepper;
 pub mod helmholtz_greens;
