@@ -3,9 +3,11 @@
 
 pub mod atlas;
 pub mod billiards;
+pub mod bishop_holonomy_flow;
 pub mod conformal;
 pub mod curvature_flows;
 pub mod deformation;
+pub mod developable_unfold;
 pub mod embedding;
 pub mod exterior_calculus;
 pub mod extrinsic_flows;
@@ -14,6 +16,7 @@ pub mod geodesic_shooting;
 pub mod geodesics;
 pub mod isometric_immersion;
 pub mod minimal_mobius;
+pub mod mobius_knot_invariants;
 pub mod quotient;
 pub mod sadowsky;
 pub mod transport;
