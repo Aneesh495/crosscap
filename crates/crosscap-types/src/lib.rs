@@ -2,13 +2,16 @@
 //! and provenance contracts for the Crosscap laboratory.
 
 pub mod bigfloat;
+pub mod chebyshev_poly;
 pub mod complex_dd;
 pub mod complex_qd;
+pub mod continued_fraction;
 pub mod contracts;
 pub mod dd_real;
 pub mod error;
 pub mod interval;
 pub mod manifest;
+pub mod multi_index;
 pub mod polynomial;
 pub mod qd_real;
 pub mod rational;
