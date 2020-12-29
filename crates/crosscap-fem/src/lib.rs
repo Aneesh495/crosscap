@@ -11,8 +11,10 @@ pub mod dtn_calderon;
 pub mod eigen_deflation;
 pub mod elastic_membrane;
 pub mod heat_stepper;
+pub mod helmholtz_absorber;
 pub mod helmholtz_greens;
 pub mod hodge_laplacian;
+pub mod maxwell_cavity_2d;
 pub mod multigrid;
 pub mod nedelec_edge;
 pub mod p2_fem;
@@ -32,6 +34,7 @@ pub(crate) mod topology_export {
 }
 pub mod solver;
 pub mod sparse;
+pub mod spectral_collocation;
 pub mod spectral_dos;
 pub mod spectral_projector;
 pub mod steklov_modes;
