@@ -3,16 +3,19 @@
 
 pub mod cft_characters;
 pub mod correlator;
+pub mod coulomb_gas_mobius;
 pub mod crosscap_states;
 pub mod free_fermion_strip;
 pub mod ising;
 pub mod ising_correlators;
 pub mod ising_pfaffian;
+pub mod klein_minimal_models;
 pub mod lattice_correlation_mc;
 pub mod lu_wu_matrix;
 pub mod modular;
 pub mod open_closed_duality_suite;
 pub mod open_descendants;
+pub mod open_string_amplitude;
 pub mod orbifold_partition;
 pub mod potts_strip;
 pub mod su2_wzw_crosscap;
