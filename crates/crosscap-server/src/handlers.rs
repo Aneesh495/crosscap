@@ -94,6 +94,10 @@ pub fn dispatch_api(method: &str, path: &str, body: &[u8]) -> Result<(u16, Strin
         "/api/geodesics" => json_ok(&crate::handlers_ext::handle_geodesics(&req)?),
         "/api/hodge" => json_ok(&crate::handlers_ext::handle_hodge(&req)?),
         "/api/pde" => json_ok(&crate::handlers_ext::handle_pde(&req)?),
+        "/api/steklov" => json_ok(&crate::handlers_ext::handle_steklov(&req)?),
+        "/api/spectral-flow" => json_ok(&crate::handlers_ext::handle_spectral_flow(&req)?),
+        "/api/cft" => json_ok(&crate::handlers_ext::handle_cft(&req)?),
+        "/api/minimal-surface" => json_ok(&crate::handlers_ext::handle_minimal_surface(&req)?),
         "/api/export" => json_ok(&handle_export(&req)?),
         _ => Err(CrosscapError::InvalidParameter {
             name: "route".into(),

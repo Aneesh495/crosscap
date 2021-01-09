@@ -1,6 +1,6 @@
 import { buildBoundarySegments } from "./boundary_tracer";
 import { LINE_FRAG, LINE_VERT, SURFACE_FRAG, SURFACE_VERT } from "./shaders";
-import type { GeometryResponse, SpectrumResponse } from "./types";
+import type { GeometryResponse, MinimalSurfaceResponse, SpectrumResponse } from "./types";
 
 function compileShader(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader {
   const sh = gl.createShader(type);
@@ -110,6 +110,7 @@ export class WebGLViewport {
   private viewMode = "embedded";
   private geodesicPts3d: [number, number, number][] = [];
   private geodesicFlatPts: [number, number][] = [];
+  private minimalMesh: MinimalSurfaceResponse | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -175,6 +176,13 @@ export class WebGLViewport {
     this.geodesicFlatPts = flatPoints;
   }
 
+  public setMinimalMesh(minSurf: MinimalSurfaceResponse | null): void {
+    this.minimalMesh = minSurf;
+    if (this.viewMode === "minimal") {
+      this.rebuildSurfaceBuffer();
+    }
+  }
+
   private sampleFieldAt(sigma: number, tau: number): number {
     if (!this.spec || this.spec.raw_mode_field.length === 0) return 0;
     const ns = this.spec.raw_n_sigma;
@@ -209,6 +217,61 @@ export class WebGLViewport {
 
     const stride = 10; // pos(3) + normal(3) + scalar(1) + bary(3)
     const verts: number[] = [];
+
+    if (this.viewMode === "minimal" && this.minimalMesh && this.minimalMesh.mesh_points_3d.length > 0) {
+      const mr = this.minimalMesh.mesh_n_r;
+      const mt = this.minimalMesh.mesh_n_t;
+      const pts = this.minimalMesh.mesh_points_3d;
+      const cols = mt + 1;
+      for (let ir = 0; ir < mr; ir++) {
+        for (let it = 0; it < mt; it++) {
+          const i00 = ir * cols + it;
+          const i10 = (ir + 1) * cols + it;
+          const i01 = ir * cols + (it + 1);
+          const i11 = (ir + 1) * cols + (it + 1);
+          const triPairs: [[number, number, number], [number, number, number], [number, number, number]][] = [
+            [pts[i00] ?? [0, 0, 0], pts[i10] ?? [0, 0, 0], pts[i11] ?? [0, 0, 0]],
+            [pts[i00] ?? [0, 0, 0], pts[i11] ?? [0, 0, 0], pts[i01] ?? [0, 0, 0]],
+          ];
+          const barys: [number, number, number][] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+          for (const tri of triPairs) {
+            const p0 = tri[0];
+            const p1 = tri[1];
+            const p2 = tri[2];
+            const ux = p1[0] - p0[0];
+            const uy = p1[1] - p0[1];
+            const uz = p1[2] - p0[2];
+            const vx = p2[0] - p0[0];
+            const vy = p2[1] - p0[1];
+            const vz = p2[2] - p0[2];
+            const nx = uy * vz - uz * vy;
+            const ny = uz * vx - ux * vz;
+            const nz = ux * vy - uy * vx;
+            const nl = Math.hypot(nx, ny, nz) || 1;
+            for (let k = 0; k < 3; k++) {
+              const p = tri[k]!;
+              const b = barys[k]!;
+              verts.push(p[0] * 0.45, p[1] * 0.45, p[2] * 0.45, nx / nl, ny / nl, nz / nl, 0.35, b[0], b[1], b[2]);
+            }
+          }
+        }
+      }
+      this.surfVertCount = verts.length / stride;
+      gl.bindVertexArray(this.surfVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.surfBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+      const bpe = 4;
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride * bpe, 0);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride * bpe, 3 * bpe);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 1, gl.FLOAT, false, stride * bpe, 6 * bpe);
+      gl.enableVertexAttribArray(3);
+      gl.vertexAttribPointer(3, 3, gl.FLOAT, false, stride * bpe, 7 * bpe);
+      gl.bindVertexArray(null);
+      return;
+    }
 
     const getPos = (idx: number): [number, number, number] => {
       if (this.viewMode === "flat" || this.viewMode === "cover") {

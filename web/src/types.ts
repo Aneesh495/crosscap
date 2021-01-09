@@ -259,3 +259,90 @@ export interface PdeResponse {
     s_invariance_rel_err_dd106: number;
   };
 }
+
+export interface SteklovResponse {
+  steklov: {
+    kind: string;
+    num_boundary_dofs: number;
+    num_interior_dofs: number;
+    analytic_steklov_eigenvalues: number[];
+    schur_fem_steklov_eigenvalues: number[];
+    max_relative_error_first_4: number;
+  };
+  biharmonic: {
+    biharmonic_eigenvalues: number[];
+    squared_laplace_eigenvalues: number[];
+    analytic_biharmonic_lowest: number;
+    max_spectral_square_rel_diff: number;
+  };
+}
+
+export interface SpectralFlowResponse {
+  spectral_flow: {
+    untwisted_ground: number;
+    twisted_ground: number;
+    endpoint_periodicity_diff: number;
+    samples: {
+      theta: number;
+      lowest_eigenvalues: number[];
+      spectral_sum_top_6: number;
+    }[];
+  };
+  landau: {
+    snake_state_gap_suppression: number;
+  };
+}
+
+export interface CftResponse {
+  ising: {
+    s_duality_max_rel_err_dd106: number;
+    chi_id: number;
+    chi_eps: number;
+    chi_sigma: number;
+    klein_tadpole_matches_cardy: boolean;
+  };
+  tricritical: {
+    s_duality_max_rel_err_dd106: number;
+  };
+  su2_k2: {
+    central_charge: number;
+    s_matrix_unitarity_err: number;
+    p_matrix_involution_err: number;
+    p_duality_max_rel_err_dd106: number;
+  };
+  tachyon_so32: {
+    open_tachyon_exponent_slope: number;
+    closed_tachyon_exponent_slope: number;
+    massless_dilaton_cancelled: boolean;
+    bosonic_closed_tachyon_persists: boolean;
+    samples: {
+      t_open: number;
+      annulus_integrand: number;
+      scalar_det_stable_log: number;
+    }[];
+  };
+  klein_ring: {
+    betti1_z2: number;
+    cup_matrix: [[number, number], [number, number]];
+    has_nonzero_diagonal_self_cup: boolean;
+    stiefel_whitney_w1_square: number;
+  };
+}
+
+export interface MinimalSurfaceResponse {
+  minimal_mobius: {
+    antipodal_closure_error: number;
+    max_abs_mean_curvature: number;
+    min_gauss_curvature: number;
+    surface_area: number;
+  };
+  calugareanu_white: {
+    gauss_linking_number: number;
+    ribbon_twist: number;
+    centerline_writhe: number;
+    calugareanu_residual: number;
+  };
+  mesh_n_r: number;
+  mesh_n_t: number;
+  mesh_points_3d: [number, number, number][];
+}

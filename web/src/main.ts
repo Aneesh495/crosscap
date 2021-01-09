@@ -5,8 +5,11 @@ import {
   drawHeatChart,
   drawWorldsheetChart,
 } from "./domain_view";
+import { drawTachyonVsScalarChart, renderCftCards } from "./ising_lattice_view";
+import { drawSpectralFlowChart, renderSteklovFlowCards } from "./spectral_flow_view";
 import type {
   CasimirResponse,
+  CftResponse,
   DeterminantResponse,
   GeodesicsResponse,
   GeometryResponse,
@@ -14,8 +17,11 @@ import type {
   HodgeResponse,
   IsingResponse,
   LabRequest,
+  MinimalSurfaceResponse,
   PdeResponse,
+  SpectralFlowResponse,
   SpectrumResponse,
+  SteklovResponse,
   TopologyResponse,
   WorldsheetResponse,
 } from "./types";
@@ -128,6 +134,14 @@ async function refreshAll(): Promise<void> {
       postJson<HodgeResponse>("/api/hodge", payload),
       postJson<PdeResponse>("/api/pde", payload),
     ]);
+    if (reqId !== currentRequestId) return;
+
+    const [steklov, spectralFlow, cft, minSurface] = await Promise.all([
+      postJson<SteklovResponse>("/api/steklov", payload),
+      postJson<SpectralFlowResponse>("/api/spectral-flow", payload),
+      postJson<CftResponse>("/api/cft", payload),
+      postJson<MinimalSurfaceResponse>("/api/minimal-surface", payload),
+    ]);
     let det: DeterminantResponse | null = null;
     if (payload.surface !== "klein") {
       det = await postJson<DeterminantResponse>("/api/determinant", payload);
@@ -139,6 +153,7 @@ async function refreshAll(): Promise<void> {
     statusEl.style.color = "#34d399";
 
     const viewMode = ctrlView.value;
+    glView.setMinimalMesh(minSurface);
     glView.setData(geom, spec, viewMode);
     glView.setGeodesic(geo.trajectory.points_3d, geo.trajectory.points_domain);
     domainView.setData(geom, topo, spec);
@@ -154,6 +169,10 @@ async function refreshAll(): Promise<void> {
     renderWorldsheetPanel(ws, ising);
     renderCasimirPanel(casimir, geo);
     renderHodgePanel(hodge, pde);
+    drawSpectralFlowChart(el<HTMLCanvasElement>("chart-spectral-flow"), spectralFlow);
+    renderSteklovFlowCards(el<HTMLDivElement>("steklov-cards"), steklov, spectralFlow, minSurface);
+    drawTachyonVsScalarChart(el<HTMLCanvasElement>("chart-tachyon"), cft);
+    renderCftCards(el<HTMLDivElement>("cft-cards"), cft);
   } catch (err) {
     if (reqId !== currentRequestId) return;
     const message = err instanceof Error ? err.message : String(err);
