@@ -2,25 +2,31 @@
 //! Hodge 1-form spectra, Stiefel-Whitney w1, PDE steppers, and Fock-space crosscap states.
 
 use crosscap_fem::{
-    assemble_p1_quotient, run_crank_nicolson_heat, run_newmark_wave, solve_hodge_1_laplacian,
-    FemAssemblyConfig,
+    assemble_p1_quotient, biharmonic_plate::solve_hinged_biharmonic_plate, run_crank_nicolson_heat,
+    run_newmark_wave, solve_hodge_1_laplacian, solve_steklov_fem_schur, FemAssemblyConfig,
 };
 use crosscap_geometry::{
-    analyze_conformal_and_linking, integrate_riemannian_geodesic, verify_gauss_bonnet_and_willmore,
-    EmbeddingProfile, QuotientDomain,
+    analyze_conformal_and_linking, integrate_riemannian_geodesic, meeks_minimal_mobius_point,
+    mobius_knot_invariants::compute_calugareanu_white_invariants,
+    verify_gauss_bonnet_and_willmore, verify_meeks_minimal_mobius, EmbeddingProfile,
+    QuotientDomain,
 };
 use crosscap_spectral::{
-    analyze_weyl_staircase, sweep_casimir_aspect_ratios, verify_periodic_orbit_trace_formula,
-    SpectralQuery,
+    analyze_weyl_staircase, evaluate_mobius_spectral_flow,
+    landau_levels_strip::sweep_mobius_landau_levels, sweep_casimir_aspect_ratios,
+    verify_periodic_orbit_trace_formula, SpectralQuery,
 };
 use crosscap_topology::{
-    analyze_mayer_vietoris, build_quotient_mesh, compute_stiefel_whitney_w1,
+    analyze_mayer_vietoris, build_quotient_mesh,
+    cohomology_ring::compute_klein_z2_cohomology_ring, compute_stiefel_whitney_w1,
     compute_twisted_homology, MeshSpec,
 };
 use crosscap_types::{BoundaryCondition, Length, Result, SeamOrientation, SurfaceKind, TwistSector, Width};
 use crosscap_worldsheet::{
     evaluate_bosonic_open_descendant_tadpole, evaluate_z2_orbifold_partition,
-    verify_fock_crosscap_overlap,
+    su2_wzw_crosscap::verify_su2_wzw_crosscap,
+    tachyon_instability::analyze_bosonic_tachyon_vs_scalar, verify_fock_crosscap_overlap,
+    verify_ising_cft_crosscap_duality, verify_tricritical_ising_cft,
 };
 use crate::handlers::LabRequest;
 
@@ -161,6 +167,78 @@ pub fn handle_pde(req: &LabRequest) -> Result<serde_json::Value> {
         "fock_crosscap": fock,
         "tadpole_so32": tadpole_so32,
         "orbifold": orbifold,
+    }))?)
+}
+
+pub fn handle_steklov(req: &LabRequest) -> Result<serde_json::Value> {
+    let raw_kind = parse_surface_kind(&req.surface)?;
+    let kind = if matches!(raw_kind, SurfaceKind::Mobius | SurfaceKind::Annulus) {
+        raw_kind
+    } else {
+        SurfaceKind::Mobius
+    };
+    let twist = parse_twist_kind(req.twist_sector.as_deref())?;
+    let steklov = solve_steklov_fem_schur(kind, req.width, req.length, 4, 10, twist, 6)?;
+    let biharmonic = solve_hinged_biharmonic_plate(kind, req.width, req.length, 4, 10, twist, 6)?;
+    Ok(serde_json::to_value(&serde_json::json!({
+        "steklov": steklov,
+        "biharmonic": biharmonic,
+    }))?)
+}
+
+pub fn handle_spectral_flow(req: &LabRequest) -> Result<serde_json::Value> {
+    let raw_kind = parse_surface_kind(&req.surface)?;
+    let bc = if raw_kind == SurfaceKind::KleinBottle {
+        BoundaryCondition::Dirichlet
+    } else {
+        parse_bc_kind(req.boundary_condition.as_deref(), raw_kind)?
+    };
+    let flow = evaluate_mobius_spectral_flow(req.width, req.length, bc, 21)?;
+    let landau = sweep_mobius_landau_levels(req.width, req.length, &[0.0, 10.0], 14)?;
+    Ok(serde_json::to_value(&serde_json::json!({
+        "spectral_flow": flow,
+        "landau": landau,
+    }))?)
+}
+
+pub fn handle_cft(_req: &LabRequest) -> Result<serde_json::Value> {
+    let ising = verify_ising_cft_crosscap_duality(0.85)?;
+    let tricritical = verify_tricritical_ising_cft(0.85)?;
+    let su2_k2 = verify_su2_wzw_crosscap(2, 0.75)?;
+    let tachyon_so32 = analyze_bosonic_tachyon_vs_scalar(32)?;
+    let klein_ring = compute_klein_z2_cohomology_ring(4, 6)?;
+    Ok(serde_json::to_value(&serde_json::json!({
+        "ising": ising,
+        "tricritical": tricritical,
+        "su2_k2": su2_k2,
+        "tachyon_so32": tachyon_so32,
+        "klein_ring": klein_ring,
+    }))?)
+}
+
+pub fn handle_minimal_surface(req: &LabRequest) -> Result<serde_json::Value> {
+    let minimal = verify_meeks_minimal_mobius(0.65, 10, 24)?;
+    let half_twists = req.half_twists.unwrap_or(1);
+    let r = req
+        .major_radius
+        .unwrap_or((req.length / (2.0 * std::f64::consts::PI)).max(req.width * 1.15));
+    let knot = compute_calugareanu_white_invariants(req.width.min(0.65), req.length, r, half_twists, 64)?;
+    let n_r = 12usize;
+    let n_t = 36usize;
+    let mut mesh_points = Vec::with_capacity((n_r + 1) * (n_t + 1));
+    for ir in 0..=n_r {
+        let r_val = 0.65 + (1.0 / 0.65 - 0.65) * (ir as f64) / (n_r as f64);
+        for it in 0..=n_t {
+            let th = std::f64::consts::TAU * (it as f64) / (n_t as f64);
+            mesh_points.push(meeks_minimal_mobius_point(r_val, th));
+        }
+    }
+    Ok(serde_json::to_value(&serde_json::json!({
+        "minimal_mobius": minimal,
+        "calugareanu_white": knot,
+        "mesh_n_r": n_r,
+        "mesh_n_t": n_t,
+        "mesh_points_3d": mesh_points,
     }))?)
 }
 

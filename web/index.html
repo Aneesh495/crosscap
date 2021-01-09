@@ -32,6 +32,7 @@
         <option value="flat">Intrinsic Flat Quotient</option>
         <option value="cover">Orientation Double Cover</option>
         <option value="metric">Pullback Metric Distortion</option>
+        <option value="minimal">Meeks Minimal Strip (H=0)</option>
       </select>
     </label>
     <label class="ctrl">
@@ -124,6 +125,8 @@
       <button role="tab" aria-selected="false" data-tab="worldsheet" class="tab-btn">Worldsheet &amp; Ising</button>
       <button role="tab" aria-selected="false" data-tab="casimir" class="tab-btn">Casimir &amp; Geodesics</button>
       <button role="tab" aria-selected="false" data-tab="hodge" class="tab-btn">Hodge, w1 &amp; PDEs</button>
+      <button role="tab" aria-selected="false" data-tab="steklov" class="tab-btn">Steklov, Flow &amp; Minimal</button>
+      <button role="tab" aria-selected="false" data-tab="cft" class="tab-btn">WZW CFT, Tachyon &amp; Cup</button>
     </div>
 
     <div id="panel-spectrum" class="tab-panel active" role="tabpanel">
@@ -190,6 +193,32 @@
 
     <div id="panel-hodge" class="tab-panel" role="tabpanel">
       <div id="hodge-cards" class="panel-cards"></div>
+    </div>
+
+    <div id="panel-steklov" class="tab-panel" role="tabpanel">
+      <div class="panel-grid">
+        <div>
+          <h3>U(1) Aharonov-Bohm Spectral Flow</h3>
+          <canvas id="chart-spectral-flow" class="chart-canvas"></canvas>
+        </div>
+        <div>
+          <h3>Steklov DtN, Biharmonic &amp; Minimal Geometry</h3>
+          <div id="steklov-cards" class="panel-cards"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-cft" class="tab-panel" role="tabpanel">
+      <div class="panel-grid">
+        <div>
+          <h3>D=26 Bosonic Tachyon vs 2D Scalar Determinant</h3>
+          <canvas id="chart-tachyon" class="chart-canvas"></canvas>
+        </div>
+        <div>
+          <h3>WZW Crosscap P-Matrix &amp; Klein Cup Product</h3>
+          <div id="cft-cards" class="panel-cards"></div>
+        </div>
+      </div>
     </div>
   </section>
 
