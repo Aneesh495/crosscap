@@ -14,11 +14,17 @@ pub mod extrinsic_flows;
 pub mod frenet_frame_bundle;
 pub mod geodesic_shooting;
 pub mod geodesics;
+pub mod hermite_spline_seam;
 pub mod isometric_immersion;
+pub mod minimal_helicoid_homotopy;
 pub mod minimal_mobius;
+pub mod mobius_geodesic_billiard_3d;
 pub mod mobius_knot_invariants;
 pub mod quotient;
+pub mod ray_caustics;
 pub mod sadowsky;
+pub mod spectral_embed_coords;
+pub mod spin_connection;
 pub mod transport;
 pub mod voronoi_metric;
 
