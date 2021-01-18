@@ -4,6 +4,7 @@
 
 pub mod alexander_duality;
 pub mod barycentric_dual;
+pub mod braid_twist_group;
 pub mod builders;
 pub mod cech_nerve;
 pub mod chains;
@@ -15,10 +16,14 @@ pub mod halfedge;
 pub mod homology;
 pub mod lefschetz_fixed_point;
 pub mod mayer_vietoris;
+pub mod morse_smale_strip;
 pub mod persistent_homology;
 pub mod pin_structures;
+pub mod reidemeister_chain;
 pub mod simplicial_cover;
 pub mod simplicial_sheaf;
+pub mod spectral_sequence_cover;
+pub mod spin_pin_bordism;
 pub mod subdivision;
 pub mod twisted_homology;
 
