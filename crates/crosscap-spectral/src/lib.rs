@@ -9,6 +9,7 @@ pub mod eigenvalue_bounds;
 pub mod epstein_zeta;
 pub mod heat_invariants;
 pub mod heat_kernel;
+pub mod heat_trace_moments;
 pub mod kohn_sham_strip;
 pub mod krein_bilinear;
 pub mod kronecker_limit;
@@ -20,9 +21,12 @@ pub mod scatter_phase_shift;
 pub mod selberg_trace;
 pub mod spectral_flow;
 pub mod spectral_zeta_table;
+pub mod sturm_liouville_1d;
+pub mod trace_class_fredholm;
 pub mod twopoint_propagator;
 pub mod weyl_asymptotics;
 pub mod weyl_remainder_spectral;
+pub mod wkb_semiclassical;
 pub mod zeta_special_functions;
 
 pub use analytic_modes::{
