@@ -1,6 +1,8 @@
 //! Unoriented worldsheet open/closed channel identities (Annulus, Mobius, Klein),
 //! exact 2D Ising partition functions on non-orientable lattices, and cover-image correlators.
 
+pub mod bosonic_ghost_bc;
+pub mod boundary_state_ishibashi;
 pub mod cft_characters;
 pub mod correlator;
 pub mod coulomb_gas_mobius;
@@ -10,6 +12,7 @@ pub mod ising;
 pub mod ising_correlators;
 pub mod ising_pfaffian;
 pub mod klein_minimal_models;
+pub mod klein_orbifold_c2;
 pub mod lattice_correlation_mc;
 pub mod lu_wu_matrix;
 pub mod modular;
@@ -17,6 +20,7 @@ pub mod open_closed_duality_suite;
 pub mod open_descendants;
 pub mod open_string_amplitude;
 pub mod orbifold_partition;
+pub mod parafermion_mobius;
 pub mod potts_strip;
 pub mod su2_wzw_crosscap;
 pub mod superstring_nsr;
