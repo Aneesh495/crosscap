@@ -92,6 +92,25 @@ pub fn run_cross_validation_matrix() -> Result<CrossValidationMatrixReport> {
     let bes_ok = bes.rel_diff < 1e-5;
     let ws_ok = ws.all_verified;
 
+    // Cross-validate newly added geometric, topological, collocation, torsion, and worldsheet invariants
+    let knots = crosscap_geometry::mobius_knot_invariants::compute_calugareanu_white_invariants(
+        0.4, 2.0 * std::f64::consts::PI * 1.4, 1.4, 1, 96,
+    )?;
+    let morse = crosscap_topology::morse_smale_strip::run_forman_discrete_morse(SurfaceKind::Mobius, 4, 6)?;
+    let cheb = crosscap_fem::spectral_collocation::solve_chebyshev_fourier_collocation(
+        SurfaceKind::Mobius, 1.0, 2.5, 14, 6, BoundaryCondition::Dirichlet, TwistSector::Untwisted, 6,
+    )?;
+    let torsion = crosscap_spectral::ray_singer_torsion::evaluate_ray_singer_torsion(
+        1.0, 2.5, BoundaryCondition::Dirichlet,
+    )?;
+    let ghosts = crosscap_worldsheet::bosonic_ghost_bc::verify_worldsheet_ghost_cancellation(0.85)?;
+
+    let ext_checks_ok = knots.calugareanu_residual < 0.02
+        && morse.satisfies_strong_morse_inequalities
+        && cheb.max_rel_error_first_6 < 1e-9
+        && torsion.cover_product_residual < 1e-11
+        && ghosts.bosonic_26d_matter_plus_ghost_rel_err < 1e-29;
+
     let _ = SpectralQuery {
         kind: SurfaceKind::Mobius,
         width: 1.0,
@@ -105,10 +124,10 @@ pub fn run_cross_validation_matrix() -> Result<CrossValidationMatrixReport> {
         billiard_two_loop_closure_ok: bill_ok,
         minimal_mobius_h_zero_ok: min_ok,
         topology_leray_lefschetz_ok: top_ok,
-        calderon_steklov_nedelec_ok: fem_ok,
+        calderon_steklov_nedelec_ok: fem_ok && ext_checks_ok,
         bessel_schwinger_ok: bes_ok,
         worldsheet_suite_ok: ws_ok,
-        all_passed: det_ok && bill_ok && min_ok && top_ok && fem_ok && bes_ok && ws_ok,
+        all_passed: det_ok && bill_ok && min_ok && top_ok && fem_ok && ext_checks_ok && bes_ok && ws_ok,
     })
 }
 
