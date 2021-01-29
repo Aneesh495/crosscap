@@ -235,5 +235,134 @@ pub fn generate_extended_study_datasets(out_dir: &Path) -> Result<()> {
         }))?,
     )?;
 
+    // Study Bundle 06: Differential Topology, Knot Linking, Cartan Structure & Forman Morse
+    let knots: Vec<_> = [0, 1, 2, 3, 5]
+        .iter()
+        .map(|&k| crosscap_geometry::mobius_knot_invariants::compute_calugareanu_white_invariants(0.4, 2.0 * PI * 1.4, 1.4, k, 128))
+        .collect::<Result<Vec<_>>>()?;
+    let unfold = crosscap_geometry::developable_unfold::compare_classical_vs_wunderlich_unfolding(0.6, 1.6)?;
+    let holonomy_sweep = crosscap_geometry::bishop_holonomy_flow::sweep_fiber_berry_holonomy(
+        SurfaceKind::Mobius, 0.8, 2.0 * PI * 1.5,
+        EmbeddingProfile::TwistedBand { major_radius: 1.5, half_twists: 1 }, 7,
+    )?;
+    let cartan = crosscap_geometry::spin_connection::verify_cartan_structure_equations(
+        SurfaceKind::Mobius, 0.8, 2.0 * PI * 1.4,
+        EmbeddingProfile::TwistedBand { major_radius: 1.4, half_twists: 1 }, 6, 18,
+    )?;
+    let jacobi = crosscap_geometry::ray_caustics::integrate_centerline_jacobi_deviation(
+        SurfaceKind::Mobius, 0.8, 2.0 * PI * 1.4,
+        EmbeddingProfile::TwistedBand { major_radius: 1.4, half_twists: 1 }, 1, 96,
+    )?;
+    let diff_emb = crosscap_geometry::spectral_embed_coords::evaluate_spectral_diffusion_embedding(1.0, 2.5, 0.02)?;
+    let cw_klein = crosscap_topology::reidemeister_chain::analyze_minimal_cw_homology(SurfaceKind::KleinBottle)?;
+    let pin_k = crosscap_topology::spin_pin_bordism::classify_pin_minus_bordism_classes(2)?;
+    let cup_k = crosscap_topology::cohomology_ring::compute_klein_z2_cohomology_ring(4, 6)?;
+    let morse_m = crosscap_topology::morse_smale_strip::run_forman_discrete_morse(SurfaceKind::Mobius, 5, 8)?;
+    let braid_1 = crosscap_topology::braid_twist_group::analyze_ribbon_braid_invariants(1)?;
+    let dec_hodge = crosscap_topology::discrete_exterior_complex::evaluate_dec_hodge_decomposition(SurfaceKind::Mobius, 4, 6)?;
+
+    fs::write(
+        dir.join("06_differential_and_cw_topology.json"),
+        serde_json::to_vec_pretty(&serde_json::json!({
+            "calugareanu_white_knots": knots,
+            "developable_vs_wunderlich": unfold,
+            "bishop_holonomy_sweep": holonomy_sweep,
+            "cartan_structure_equations": cartan,
+            "jacobi_ray_caustics": jacobi,
+            "spectral_r4_embedding": diff_emb,
+            "cw_snf_klein": cw_klein,
+            "pin_minus_bordism_klein": pin_k,
+            "klein_z2_cup_ring": cup_k,
+            "forman_morse_mobius": morse_m,
+            "artin_braid_1twist": braid_1,
+            "dec_orthogonal_hodge": dec_hodge,
+        }))?,
+    )?;
+
+    // Study Bundle 07: Spectral Torsion, Landau Flux, Weyl Length Spectrum, Eisenstein & Fredholm
+    let torsion_d = crosscap_spectral::ray_singer_torsion::evaluate_ray_singer_torsion(1.0, 2.5, BoundaryCondition::Dirichlet)?;
+    let torsion_n = crosscap_spectral::ray_singer_torsion::evaluate_ray_singer_torsion(1.0, 2.5, BoundaryCondition::Neumann)?;
+    let landau = crosscap_spectral::landau_levels_strip::sweep_mobius_landau_levels(1.0, 2.5, &[0.0, 8.0, 16.0], 24)?;
+    let weyl_len = crosscap_spectral::weyl_remainder_spectral::analyze_weyl_remainder_and_length_spectrum(
+        SpectralQuery {
+            kind: SurfaceKind::Mobius, width: 1.0, length: 2.5,
+            boundary_condition: BoundaryCondition::Dirichlet, twist_sector: TwistSector::Untwisted,
+        },
+        3500.0, 0.002,
+    )?;
+    let eisenstein = crosscap_spectral::zeta_special_functions::verify_eisenstein_modular_identities(1.0)?;
+    let fredholm = crosscap_spectral::trace_class_fredholm::evaluate_birman_schwinger_fredholm(
+        SurfaceKind::Mobius, 1.0, 2.5, TwistSector::Untwisted, 0.35, 250.0, 1.5,
+    )?;
+    let moments = crosscap_spectral::heat_trace_moments::extract_heat_asymptotic_moments_richardson(
+        SurfaceKind::Mobius, 1.0, 2.5, BoundaryCondition::Dirichlet, TwistSector::Twisted, 0.015,
+    )?;
+    let gpe = crosscap_spectral::kohn_sham_strip::solve_mobius_gross_pitaevskii_flux(
+        1.0, 2.5, 2.0, 12, &[0.0, 0.5 * PI, PI, 1.5 * PI, 2.0 * PI],
+    )?;
+    let scatter = crosscap_spectral::scatter_phase_shift::evaluate_coupled_strip_scattering(
+        0.8, 3.0, 2.0, 0.9, &[3.5, 5.0, 8.0, 12.0],
+    )?;
+    let krein_res = crosscap_spectral::krein_bilinear::verify_krein_resolvent_trace_difference(
+        SurfaceKind::Mobius, 1.0, 2.5, TwistSector::Untwisted, &[1.0, 3.0, 12.0],
+    )?;
+
+    fs::write(
+        dir.join("07_spectral_torsion_fredholm_scattering.json"),
+        serde_json::to_vec_pretty(&serde_json::json!({
+            "ray_singer_dirichlet": torsion_d,
+            "ray_singer_neumann": torsion_n,
+            "landau_strip": landau,
+            "weyl_length_spectrum": weyl_len,
+            "eisenstein_anomaly_j1728": eisenstein,
+            "fredholm_birman_schwinger": fredholm,
+            "richardson_heat_moments": moments,
+            "gross_pitaevskii_ring": gpe,
+            "waveguide_scattering": scatter,
+            "krein_resolvent_diff": krein_res,
+        }))?,
+    )?;
+
+    // Study Bundle 08: Extended FEM Solvers & Worldsheet Unoriented String Dualities
+    let collocation = crosscap_fem::spectral_collocation::solve_chebyshev_fourier_collocation(
+        SurfaceKind::Mobius, 1.0, 2.5, 16, 8, BoundaryCondition::Dirichlet, TwistSector::Untwisted, 8,
+    )?;
+    let biharm = crosscap_fem::biharmonic_plate::solve_hinged_biharmonic_plate(
+        SurfaceKind::Mobius, 1.0, 2.5, 6, 12, TwistSector::Untwisted, 6,
+    )?;
+    let maxwell = crosscap_fem::maxwell_cavity_2d::solve_mobius_maxwell_cavity(
+        SurfaceKind::Mobius, 1.0, 2.5, 6, 12, TwistSector::Twisted, 6,
+    )?;
+    let poiseuille = crosscap_fem::stokes_darcy_strip::solve_poiseuille_channel_stokes(
+        SurfaceKind::Mobius, 1.0, 2.5, 10, 16, 2.0,
+    )?;
+    let su2_k2 = crosscap_worldsheet::su2_wzw_crosscap::verify_su2_wzw_crosscap(2, 0.75)?;
+    let mm_ladder: Vec<_> = [3usize, 4, 5, 6]
+        .iter()
+        .map(|&m| crosscap_worldsheet::klein_minimal_models::verify_unitary_minimal_model(m, 0.70))
+        .collect::<Result<Vec<_>>>()?;
+    let tachyon = crosscap_worldsheet::tachyon_instability::analyze_bosonic_tachyon_vs_scalar(32)?;
+    let ghosts = crosscap_worldsheet::bosonic_ghost_bc::verify_worldsheet_ghost_cancellation(0.85)?;
+    let c1_tduality = crosscap_worldsheet::coulomb_gas_mobius::verify_c1_mobius_t_duality(0.85, &[0.5, 1.0, 2.0])?;
+    let veneziano = crosscap_worldsheet::open_string_amplitude::verify_unoriented_open_string_amplitude(
+        1.0, 32, true, &[(-1.35, -1.42), (-1.45, -1.35)],
+    )?;
+
+    fs::write(
+        dir.join("08_advanced_fem_and_unoriented_cft.json"),
+        serde_json::to_vec_pretty(&serde_json::json!({
+            "chebyshev_collocation": collocation,
+            "biharmonic_ciarlet_raviart": biharm,
+            "maxwell_tm_te_twisted": maxwell,
+            "stokes_poiseuille_parabola": poiseuille,
+            "su2_wzw_k2": su2_k2,
+            "minimal_model_ladder": mm_ladder,
+            "bosonic_tachyon_vs_scalar": tachyon,
+            "worldsheet_ghost_cancellation": ghosts,
+            "c1_t_duality": c1_tduality,
+            "veneziano_so32_amplitude": veneziano,
+        }))?,
+    )?;
+
     Ok(())
 }
