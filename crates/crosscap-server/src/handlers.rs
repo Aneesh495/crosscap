@@ -98,6 +98,11 @@ pub fn dispatch_api(method: &str, path: &str, body: &[u8]) -> Result<(u16, Strin
         "/api/spectral-flow" => json_ok(&crate::handlers_ext::handle_spectral_flow(&req)?),
         "/api/cft" => json_ok(&crate::handlers_ext::handle_cft(&req)?),
         "/api/minimal-surface" => json_ok(&crate::handlers_ext::handle_minimal_surface(&req)?),
+        "/api/wkb" => json_ok(&crate::analytics_api::handle_wkb(&req)?),
+        "/api/sturm-liouville" => json_ok(&crate::analytics_api::handle_sturm_liouville(&req)?),
+        "/api/parafermion" => json_ok(&crate::analytics_api::handle_parafermion(&req)?),
+        "/api/cardy-ishibashi" => json_ok(&crate::analytics_api::handle_cardy_ishibashi(&req)?),
+        "/api/heat-invariants" => json_ok(&crate::analytics_api::handle_heat_invariants(&req)?),
         "/api/export" => json_ok(&handle_export(&req)?),
         _ => Err(CrosscapError::InvalidParameter {
             name: "route".into(),

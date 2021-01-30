@@ -1,4 +1,12 @@
 import {
+  drawWkbConvergenceChart,
+  renderAnalyticsCards,
+  type CardyEndpointResponse,
+  type HeatInvariantsEndpointResponse,
+  type ParafermionEndpointResponse,
+  type WkbEndpointResponse,
+} from "./analytics_view";
+import {
   DomainAndChartsView,
   drawCasimirChart,
   drawConvergenceChart,
@@ -136,12 +144,21 @@ async function refreshAll(): Promise<void> {
     ]);
     if (reqId !== currentRequestId) return;
 
-    const [steklov, spectralFlow, cft, minSurface] = await Promise.all([
-      postJson<SteklovResponse>("/api/steklov", payload),
-      postJson<SpectralFlowResponse>("/api/spectral-flow", payload),
-      postJson<CftResponse>("/api/cft", payload),
-      postJson<MinimalSurfaceResponse>("/api/minimal-surface", payload),
-    ]);
+    const [steklov, spectralFlow, cft, minSurface, wkbRep, pfRep, cardyRep, heatInvRep] =
+      await Promise.all([
+        postJson<SteklovResponse>("/api/steklov", payload),
+        postJson<SpectralFlowResponse>("/api/spectral-flow", payload),
+        postJson<CftResponse>("/api/cft", payload),
+        postJson<MinimalSurfaceResponse>("/api/minimal-surface", payload),
+        postJson<WkbEndpointResponse>("/api/wkb", {
+          ...payload,
+          mode_index: 10,
+          seam_tau: Math.max(payload.seam_tau ?? 0, 2.0),
+        }),
+        postJson<ParafermionEndpointResponse>("/api/parafermion", payload),
+        postJson<CardyEndpointResponse>("/api/cardy-ishibashi", payload),
+        postJson<HeatInvariantsEndpointResponse>("/api/heat-invariants", payload),
+      ]);
     let det: DeterminantResponse | null = null;
     if (payload.surface !== "klein") {
       det = await postJson<DeterminantResponse>("/api/determinant", payload);
@@ -173,6 +190,14 @@ async function refreshAll(): Promise<void> {
     renderSteklovFlowCards(el<HTMLDivElement>("steklov-cards"), steklov, spectralFlow, minSurface);
     drawTachyonVsScalarChart(el<HTMLCanvasElement>("chart-tachyon"), cft);
     renderCftCards(el<HTMLDivElement>("cft-cards"), cft);
+    drawWkbConvergenceChart(el<HTMLCanvasElement>("chart-wkb"), wkbRep);
+    renderAnalyticsCards(
+      el<HTMLDivElement>("analytics-cards"),
+      wkbRep,
+      pfRep,
+      cardyRep,
+      heatInvRep,
+    );
   } catch (err) {
     if (reqId !== currentRequestId) return;
     const message = err instanceof Error ? err.message : String(err);
