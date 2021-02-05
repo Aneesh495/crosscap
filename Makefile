@@ -5,12 +5,14 @@ RUN_ID ?= dev-$(shell date +%Y%m%d-%H%M%S)
 PROFILE ?= diagnostic
 EVIDENCE ?= artifacts/runs/$(RUN_ID)
 PORT ?= 8420
+PY := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
 bootstrap:
 	@echo "Checking toolchains and bootstrapping local environment..."
 	cargo fetch
 	@if [ ! -d .venv ]; then uv venv .venv; fi
-	uv pip install --python .venv/bin/python pytest ruff mypy || true
+	uv pip install --python .venv/bin/python mpmath pytest ruff mypy || true
+	@if [ -f package.json ] && [ ! -d node_modules ]; then bun install || npm install || true; fi
 
 doctor:
 	@echo "=== Crosscap Host Doctor ==="
@@ -30,11 +32,12 @@ doctor:
 
 build:
 	cargo build --workspace
+	cargo build --release -p crosscap-cli -p crosscap-verify
 	@if [ -f web/src/main.ts ]; then bun build web/src/main.ts --outdir web/dist --minify; fi
 
 test:
 	cargo test --workspace
-	@if [ -d tests/python ]; then PYTHONPATH=python .venv/bin/pytest tests/python; fi
+	@if [ -d tests/python ]; then PYTHONPATH=python $(PY) -m pytest tests/python; fi
 
 data:
 	@echo "Generating frozen fixture manifests..."
@@ -83,9 +86,16 @@ verify:
 	@test -n "$(EVIDENCE)" || (echo "EVIDENCE path required" && exit 1)
 	cargo run --release --bin crosscap-verify -- --evidence "$(EVIDENCE)"
 
+EVIDENCE ?= artifacts/runs/diag-check
+
 paper:
-	PYTHONPATH=python python3 -m crosscap_lab.figures --out docs/thesis/figures
-	PYTHONPATH=python python3 -m crosscap_lab.verify_claims --docs docs
+	@if [ -d "$(EVIDENCE)" ]; then \
+		PYTHONPATH=python $(PY) -m crosscap_lab.figures --evidence "$(EVIDENCE)" --out docs/thesis/figures && \
+		PYTHONPATH=python $(PY) -m crosscap_lab.table_emitter --acceptance "$(EVIDENCE)" --out docs/thesis/tables; \
+	else \
+		PYTHONPATH=python $(PY) -m crosscap_lab.figures --out docs/thesis/figures; \
+	fi
+	PYTHONPATH=python $(PY) -m crosscap_lab.verify_claims --docs docs
 
 lab: build
 	cargo run --release --bin crosscap -- serve --port $(PORT)
