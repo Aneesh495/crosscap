@@ -23,5 +23,6 @@ web/dist/
 evidence/
 releases/
 artifacts/runs/
+artifacts/screenshots/
 *.tmp
 .DS_Store

@@ -113,4 +113,73 @@ def build_tables_from_acceptance(acceptance_dir: pathlib.Path, out_dir: pathlib.
         t_path.write_text(md, encoding="utf-8")
         written.append(str(t_path))
 
+    # 4. Extended studies tables if studies_ext bundle is present
+    ext_dir = acceptance_dir / "studies_ext"
+    if ext_dir.exists():
+        s06 = ext_dir / "06_differential_and_cw_topology.json"
+        if s06.exists():
+            d06 = json.loads(s06.read_text(encoding="utf-8"))
+            knots = d06.get("calugareanu_white_knots", [])
+            if knots:
+                k_rows = [
+                    [
+                        str(k.get("half_twists", 0)),
+                        fmt_fix(float(k.get("gauss_linking_number", 0.0)), 4),
+                        fmt_fix(float(k.get("ribbon_twist", 0.0)), 4),
+                        fmt_fix(float(k.get("centerline_writhe", 0.0)), 4),
+                        fmt_sci(float(k.get("calugareanu_residual", 0.0)), 2),
+                    ]
+                    for k in knots
+                ]
+                md = emit_markdown_table(
+                    ["Half-Twists", "Gauss Lk", "Twist Tw", "Writhe Wr", "|Lk - (Tw+Wr)|"],
+                    k_rows,
+                    "Calugareanu-White Topological Linking Verification",
+                    tag,
+                )
+                kp = out_dir / "knot_invariants_table.md"
+                kp.write_text(md, encoding="utf-8")
+                written.append(str(kp))
+
+        s08 = ext_dir / "08_advanced_fem_and_unoriented_cft.json"
+        if s08.exists():
+            d08 = json.loads(s08.read_text(encoding="utf-8"))
+            models = d08.get("minimal_model_ladder", [])
+            if models:
+                m_rows = [
+                    [
+                        str(m.get("model_name", "")),
+                        fmt_fix(float(m.get("central_charge", 0.0)), 4),
+                        str(m.get("num_primaries", 0)),
+                        fmt_sci(float(m.get("s_unitarity_err", 0.0)), 2),
+                        fmt_sci(float(m.get("p_involution_err", 0.0)), 2),
+                        fmt_sci(float(m.get("s_duality_max_rel_err_dd106", 0.0)), 2),
+                    ]
+                    for m in models
+                ]
+                md = emit_markdown_table(
+                    ["Minimal Model", "c", "Primaries", "S^2 Defect", "P^2 Defect", "S-Duality (dd106)"],
+                    m_rows,
+                    "Unitary Virasoro Minimal Model Modular & Crosscap Closure",
+                    tag,
+                )
+                mp_path = out_dir / "minimal_models_table.md"
+                mp_path.write_text(md, encoding="utf-8")
+                written.append(str(mp_path))
+
     return {"run_id": run_id, "tables_written": written}
+
+
+def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Emit verified research tables from acceptance run")
+    parser.add_argument("--acceptance", type=pathlib.Path, required=True)
+    parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("docs/thesis/tables"))
+    args = parser.parse_args()
+    summary = build_tables_from_acceptance(args.acceptance, args.out)
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()
