@@ -2,27 +2,45 @@
 
 **Mobius geometry, discrete algebraic topology, spectral determinants, and unoriented worldsheet computation.**
 
-Crosscap is a computational mathematics and theoretical physics laboratory connecting the non-orientable identification of a Mobius strip to:
+Crosscap is a modular Rust, Python, and WebGL2 computational mathematics and theoretical physics laboratory connecting the non-orientable seam identification $(\sigma, \tau + L) \sim (W - \sigma, \tau)$ of a Mobius strip across five coupled layers:
 
-1. **Quotient and Double-Cover Geometry**: Separating the intrinsic flat quotient $M_{\mathrm{flat}} = (\mathbb{R} \times [0, W]) / \langle \gamma \rangle$, its orientation double cover $\widetilde{M}$, and 3D embeddings $M_{\mathrm{emb}} \subset \mathbb{R}^3$ via pullback metrics, frame transport, and curvature analysis.
-2. **Half-Edge Topology and Homology**: Computing boundary cycles, signed incidence matrices, orientation obstruction witnesses, Euler characteristics, $\mathbb{Z}_2$ homology, and integral Smith Normal Form homology (including torsion on Klein bottle comparators).
-3. **Matched FEM/FD Operators and Spectral Geometry**: Assembling seam-constrained Dirichlet and Neumann Laplacians on quotient meshes, solving generalized eigenproblems, and verifying mode parity and refinement convergence against independent separation-of-variables derivations.
-4. **Heat Kernels, Regulated Determinants, and Worldsheet Traces**: Comparing mode sums against double-cover image projections, handling Neumann zero-mode collective-coordinate volumes explicitly, evaluating open-channel parity traces $\mathrm{Tr}_{\mathrm{open}}(\Omega q^{L_0 - c/24})$ against closed crosscap-channel transforms, and checking exact 2D Ising partition functions on Mobius lattices.
-5. **Interactive WebGL2 Lab and Independent Verifier**: Exploring 3D frame transport, seam gauges, nodal eigenmodes, and spectral curves live in the browser alongside an independent semantic verifier (`crosscap-verify`).
+1. **Quotient and Double-Cover Geometry ([`crosscap-geometry`](crates/crosscap-geometry/src/lib.rs))**: Separates the intrinsic flat quotient $M_{\mathrm{flat}} = (\mathbb{R} \times [0, W]) / \langle \gamma \rangle$, its orientable double cover $\widetilde{M}$, Meeks minimal embeddings ($H = 0$), Bonnet helicoid families, Darboux/Bishop frame transport, Cartan connection equations, and Calugareanu-White knot invariants ($Lk = Tw + Wr$).
+2. **Half-Edge Topology and Homology ([`crosscap-topology`](crates/crosscap-topology/src/lib.rs))**: Computes boundary cycles, orientation obstruction witnesses, Euler characteristics, mod-2 cohomology rings, exact integral Smith Normal Form homology via `BigInt`, Mayer-Vietoris sequences, Forman discrete Morse theory, and $Pin^-$ Arf-Brown-Kervaire invariants on Mobius, Annulus, DoubleCover, and Klein bottle comparators.
+3. **Matched FEM/FD Operators and High-Order Convergence ([`crosscap-fem`](crates/crosscap-fem/src/lib.rs))**: Assembles quotient-projected P1, quadratic P2 ($O(h^4)$), cubic Gauss-Lobatto P3 ($O(h^6)$), Shen-Chebyshev spectral collocation, mixed Raviart-Thomas / Nedelec / biharmonic, Steklov DtN, and curved pullback operators validated against independent orientation-double-cover eigendecompositions and Lanczos/Cholesky solvers.
+4. **Heat Kernels, Regulated Determinants, and Worldsheet CFT ([`crosscap-spectral`](crates/crosscap-spectral/src/lib.rs), [`crosscap-worldsheet`](crates/crosscap-worldsheet/src/lib.rs))**: Cross-checks 106-bit `DdReal` and 212-bit `QdReal` mode-sum heat kernels against image-sum representations, Mellin-Ewald regulated $\zeta$-determinants (with explicit zero-mode collective-coordinate volume conventions), Ray-Singer covering torsion, Aharonov-Bohm spectral flow, $\hat{\eta}$ $P$-duality, unitary minimal models, $SU(2)_k$ WZW, $Z_k$ parafermions, $U(1)$ Cardy-Ishibashi states, $SO(32)$ dilaton tadpole cancellation, exact 2D Ising transfer/Pfaffian partition functions, and Wolff Monte Carlo estimators.
+5. **Interactive WebGL2 Lab, Python Oracles, and Independent Verifier ([`crosscap-server`](crates/crosscap-server/src/lib.rs), [`crosscap-verify`](crates/crosscap-verify/src/lib.rs), [`web/`](web/src/main.ts), [`python/`](python/crosscap_lab/__init__.py))**: Serves 9 interactive tabbed analysis panels and live 3D WebGL2 visualization over HTTP, paired with an 80-digit `mpmath` differential oracle suite, exact rational symbolic checks, and a semantic verifier that recomputes topology, operator residuals, worldsheet duality, and 7 semantic negative controls (`NC01..NC07`) directly from raw exported artifacts.
 
 ## Physical Scope
 
-An ordinary Mobius strip does not physically realize string theory, prove the Standard Model, or establish quantum gravity. This repository studies a real free scalar field on flat quotient surfaces with explicit boundary conditions and isolated worldsheet channel identities, carefully distinguishing scalar determinants from full string amplitudes with ghosts, modular measures, spin structures, and tadpole constraints.
+An ordinary Mobius strip does not physically realize string theory, prove the Standard Model, or establish quantum gravity. This repository studies a real free scalar field and well-posed elliptic/parabolic/hyperbolic operators on quotient domains alongside isolated unoriented CFT channel identities, explicitly distinguishing bounded 2D scalar determinants from critical $D=26$ bosonic open-string amplitudes (where tachyonic $\exp(+2\pi t)$ poles and $SO(32)$ Chan-Paton tadpole conditions apply).
 
-## Quick Start
+## Architecture and Documentation
+
+- **Specification and Plan**: [SPECIFICATION.md](docs/SPECIFICATION.md), [EXPERIMENT_PLAN.md](docs/EXPERIMENT_PLAN.md), [BUILD_STATUS.md](docs/BUILD_STATUS.md)
+- **Architecture Decision Records (`docs/adr/`)**: [12 ADRs](docs/adr/0001-separate-quotient-embedding-worldsheet.md) covering double-double precision, quotient seam projection, integral SNF `BigInt` homology, Mellin-Ewald splitting invariance, zero-mode volume provenance, dual Ising verification, and semantic verification.
+- **System Diagrams (`docs/diagrams/`)**: 18 Graphviz `.dot` specifications and rendered `.svg` diagrams covering context, ownership, seam identification, chain complexes, sign sectors, and verification lineage.
+- **Walkthroughs (`docs/walkthroughs/`)**: [W01](docs/walkthroughs/W01_geometry_and_topology.md), [W02](docs/walkthroughs/W02_fem_p1_p2_p3_and_spectral.md), [W03](docs/walkthroughs/W03_heat_determinants_and_casimir.md), [W04](docs/walkthroughs/W04_worldsheet_cft_and_ising.md).
+- **Research Studies & Thesis (`docs/studies/`, `docs/thesis/`)**: 12 computational physics studies (`S01..S12`) and the unified [THESIS.md](docs/thesis/THESIS.md) synthesis report.
+
+## Quick Start and Reproducibility
 
 ```sh
 make bootstrap
 make doctor
 make build
 make test
-make demo
+make bench
+make stress
+make docs
+make acceptance RUN_ID=full-v1 PROFILE=full
+make paper EVIDENCE=artifacts/runs/full-v1
+make verify EVIDENCE=artifacts/runs/full-v1
+make release RUN_ID=full-v1
 make lab
 ```
 
-See [docs/SPECIFICATION.md](docs/SPECIFICATION.md) for frozen conventions and [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) for current implementation progress.
+Interactive E2E browser verification:
+
+```sh
+npm run test:e2e
+```
