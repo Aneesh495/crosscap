@@ -287,6 +287,23 @@ impl EmbeddingProfile {
 
     /// Evaluate first/second derivatives, metric tensor, and principal curvatures at (sigma, tau).
     pub fn sample(self, domain: QuotientDomain, sigma: f64, tau: f64) -> Result<SurfacePoint3> {
+        if matches!(self, EmbeddingProfile::IntrinsicFlat) {
+            return Ok(SurfacePoint3 {
+                sigma,
+                tau,
+                position: self.position(domain, sigma, tau),
+                d_sigma: [0.0, 1.0, 0.0],
+                d_tau: [1.0, 0.0, 0.0],
+                normal: [0.0, 0.0, -1.0],
+                metric: MetricTensor2 {
+                    g_ss: 1.0,
+                    g_st: 0.0,
+                    g_tt: 1.0,
+                },
+                gauss_curvature: 0.0,
+                mean_curvature: 0.0,
+            });
+        }
         let h = 1e-5 * domain.width.get().min(domain.length.get()).max(1e-3);
         let p = self.position(domain, sigma, tau);
         let ps_p = self.position(domain, sigma + h, tau);
