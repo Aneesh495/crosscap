@@ -10,8 +10,10 @@ bootstrap:
 	@echo "Checking toolchains and bootstrapping local environment..."
 	cargo fetch
 	@if [ ! -d .venv ]; then uv venv .venv; fi
-	uv pip install --python .venv/bin/python mpmath pytest ruff mypy || true
-	@if [ -f package.json ] && [ ! -d node_modules ]; then bun install || npm install || true; fi
+	uv pip install --python .venv/bin/python mpmath pytest ruff mypy
+	@if [ -f package.json ] && [ ! -d node_modules ]; then \
+		if command -v bun >/dev/null 2>&1; then bun install; else npm install; fi; \
+	fi
 
 doctor:
 	@echo "=== Crosscap Host Doctor ==="
