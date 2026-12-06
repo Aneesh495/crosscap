@@ -2,7 +2,7 @@
 //! quadratic surd period detectors (sqrt(2), golden ratio), and SL(2, Z) cusp reduction
 //! for diagnosing accidental Pythagorean degeneracies vs Berry-Tabor spectral rigidity.
 
-use num_bigint::BigInt;
+use num_bigint::{BigInt, Sign};
 use crate::error::{CrosscapError, Result};
 use crate::rational::BigRational;
 
@@ -15,22 +15,32 @@ pub struct Convergent {
 }
 
 /// Compute simple finite continued fraction `[a0; a1, ..., ak]` for exact rational `p / q`.
-pub fn rational_continued_fraction(mut num: i128, mut den: i128) -> Result<Vec<i64>> {
+/// Quotients outside the result's i64 range are reported instead of truncated.
+pub fn rational_continued_fraction(num: i128, den: i128) -> Result<Vec<i64>> {
     if den == 0 {
         return Err(CrosscapError::InvalidParameter {
             name: "denominator".into(),
             reason: "division by zero in continued fraction".into(),
         });
     }
-    if den < 0 {
+    // Widen before normalizing: the magnitude of i128::MIN does not fit in i128.
+    let (mut num, mut den) = (BigInt::from(num), BigInt::from(den));
+    if den.sign() == Sign::Minus {
         num = -num;
         den = -den;
     }
     let mut terms = Vec::new();
-    while den != 0 {
-        let q = num.div_euclid(den);
-        let r = num.rem_euclid(den);
-        terms.push(q as i64);
+    while den.sign() != Sign::NoSign {
+        let (mut q, mut r) = (&num / &den, &num % &den);
+        // BigInt uses truncating division; a simple fraction needs a floor quotient.
+        if r.sign() == Sign::Minus {
+            q -= 1;
+            r += &den;
+        }
+        terms.push(i64::try_from(q).map_err(|_| CrosscapError::InvalidParameter {
+            name: "quotient".into(),
+            reason: "continued fraction quotient is outside i64 range".into(),
+        })?);
         num = den;
         den = r;
     }
@@ -194,5 +204,20 @@ mod tests {
         // SL(2, Z) cusp matrix det == 1 exactly
         let m = sl2z_reduce_rational_cusp(37, 23).unwrap();
         assert_eq!(m[0][0] * m[1][1] - m[0][1] * m[1][0], 1);
+    }
+}
+
+#[cfg(test)]
+mod range_tests {
+    use super::*;
+
+    #[test]
+    fn continued_fraction_normalizes_signed_extremes_without_truncating_quotients() {
+        assert_eq!(rational_continued_fraction(-7, 3).unwrap(), vec![-3, 1, 2]);
+        assert_eq!(
+            rational_continued_fraction(i128::MIN, i128::MIN).unwrap(),
+            vec![1]
+        );
+        assert!(rational_continued_fraction(i128::from(i64::MAX) + 1, 1).is_err());
     }
 }
