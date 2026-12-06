@@ -1,4 +1,3 @@
-SHELL := /bin/zsh
 .PHONY: bootstrap doctor build test data demo bench stress docs acceptance verify release mesh topology spectrum worldsheet validate paper lab lint-prose clean
 
 RUN_ID ?= dev-$(shell date +%Y%m%d-%H%M%S)
