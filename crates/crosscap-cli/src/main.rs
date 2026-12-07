@@ -62,6 +62,7 @@ enum Cmd {
         out: PathBuf,
     },
     Validate {
+        /// Output directory, which must be empty or not exist.
         #[arg(long)]
         out: PathBuf,
     },
@@ -136,7 +137,6 @@ fn main() -> ExitCode {
         Cmd::Bench { out } => campaigns::run_bench_stage(&out),
         Cmd::Stress { out } => campaigns::run_stress_stage(&out),
         Cmd::Validate { out } => {
-            let _ = fs::remove_dir_all(&out);
             let verifier = find_verifier_binary();
             acceptance::run_acceptance_campaign("validate-diag", "diagnostic", &out, &verifier)
                 .and_then(|acc| {
