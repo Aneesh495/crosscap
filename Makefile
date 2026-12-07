@@ -106,4 +106,4 @@ release: build test docs
 	cargo run --release --bin crosscap -- package --run-id $(RUN_ID) --out releases/$(RUN_ID)
 
 clean:
-	rm -rf target/debug/incremental artifacts/runs
+	rm -rf target/debug/incremental
