@@ -197,16 +197,26 @@ fn main() -> ExitCode {
 }
 
 fn package_release(run_id: &str, out_dir: &PathBuf) -> crosscap_types::Result<()> {
+    let names = ["crosscap", "crosscap-verify"];
+    let release_dir = PathBuf::from("target/release");
+    for name in names {
+        let src = release_dir.join(name);
+        if !src.is_file() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("required release binary missing: {}", src.display()),
+            )
+            .into());
+        }
+    }
+
     fs::create_dir_all(out_dir)?;
     let mut bins = Vec::new();
-    for name in ["crosscap", "crosscap-verify"] {
-        let src = PathBuf::from("target/release").join(name);
-        if src.is_file() {
-            let dst = out_dir.join(name);
-            fs::copy(&src, &dst)?;
-            let digest = sha256_hex(&fs::read(&dst)?);
-            bins.push((name.to_string(), digest));
-        }
+    for name in names {
+        let dst = out_dir.join(name);
+        fs::copy(release_dir.join(name), &dst)?;
+        let digest = sha256_hex(&fs::read(&dst)?);
+        bins.push((name.to_string(), digest));
     }
     let meta = serde_json::json!({
         "run_id": run_id,
