@@ -1,9 +1,14 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "crosscap-lab"
 version = "0.1.0"
 description = "Mobius geometry, discrete algebraic topology, spectral determinants, and unoriented worldsheet computation"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "mpmath>=1.4.0",
@@ -15,6 +20,11 @@ dev = [
     "ruff>=0.14",
     "mypy>=1.14",
 ]
+
+[tool.setuptools.packages.find]
+where = ["python"]
+include = ["crosscap_lab", "crosscap_lab.*"]
+namespaces = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]
