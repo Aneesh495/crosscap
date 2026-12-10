@@ -66,7 +66,8 @@ stress:
 	cargo run --release --bin crosscap -- stress --out artifacts/runs/stress
 
 docs: lint-prose
-	@for f in docs/diagrams/*.dot; do \
+	@mkdir -p docs/diagrams/svg
+	@set -e; for f in docs/diagrams/*.dot; do \
 		[ -e "$$f" ] || continue; \
 		base=$$(basename "$$f" .dot); \
 		dot -Tsvg "$$f" -o "docs/diagrams/svg/$$base.svg"; \
