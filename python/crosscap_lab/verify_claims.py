@@ -5,6 +5,7 @@ import argparse
 import pathlib
 import re
 import sys
+from urllib.parse import unquote
 
 
 def audit_docs(docs_root: pathlib.Path) -> list[str]:
@@ -22,7 +23,7 @@ def audit_docs(docs_root: pathlib.Path) -> list[str]:
             target = match.group(1)
             if target.startswith(("http://", "https://", "mailto:")):
                 continue
-            resolved = (md.parent / target).resolve()
+            resolved = (md.parent / unquote(target)).resolve()
             if not resolved.exists():
                 errors.append(f"Broken relative link in {md}: {target}")
     return errors
