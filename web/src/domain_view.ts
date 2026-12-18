@@ -13,7 +13,8 @@ export class DomainAndChartsView {
   private geom: GeometryResponse | null = null;
   private topo: TopologyResponse | null = null;
   private spec: SpectrumResponse | null = null;
-  private selectedCell: number | null = null;
+  private selectedCell: { face: number; sheet: number } | null = null;
+  private cover = false;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -44,11 +45,14 @@ export class DomainAndChartsView {
     const ph = rect.height - 2 * pad;
     const w = this.geom?.domain.width ?? 1;
     const l = this.geom?.domain.length ?? 1;
-    const tau = pad <= x ? ((x - pad) / pw) * l : -1;
-    const sigma = pad <= y ? (1 - (y - pad) / ph) * w : -1;
-    if (tau < 0 || tau > l || sigma < 0 || sigma > w) return;
+    if (pw <= 0 || ph <= 0 || x < pad || x > pad + pw || y < pad || y > pad + ph) return;
+    const across = (x - pad) / pw * (this.cover ? 2 : 1);
+    const sheet = this.cover && across >= 1 ? 1 : 0;
+    const tau = (across - sheet) * l;
+    const drawnSigma = (1 - (y - pad) / ph) * w;
+    const sigma = this.sheetSigma(drawnSigma, sheet, w);
 
-    let bestFace = 0;
+    let bestFace: TopologyResponse["faces"][number] | undefined;
     let bestDist = Infinity;
     for (const f of this.topo.faces) {
       const v0 = this.topo.vertices[f.vertices[0]];
@@ -60,14 +64,17 @@ export class DomainAndChartsView {
       const d = Math.hypot(cs - sigma, ct - tau);
       if (d < bestDist) {
         bestDist = d;
-        bestFace = f.id;
+        bestFace = f;
       }
     }
-    this.selectedCell = bestFace;
-    const face = this.topo.faces[bestFace];
-    if (face) {
-      this.inspectorReadout.textContent = `Face #${face.id} | vertices=${JSON.stringify(face.vertices)} | area=${face.intrinsic_area.toFixed(5)} | chi=${this.topo.summary.euler_characteristic}`;
-    }
+    if (!bestFace) return;
+    this.selectedCell = { face: bestFace.id, sheet };
+    const location = this.cover ? ` | Sheet ${sheet + 1}` : "";
+    this.inspectorReadout.textContent = `Face #${bestFace.id}${location} | vertices=${JSON.stringify(bestFace.vertices)} | area=${bestFace.intrinsic_area.toFixed(5)} | chi=${this.topo.summary.euler_characteristic}`;
+  }
+
+  private sheetSigma(sigma: number, sheet: number, width: number): number {
+    return sheet === 1 && this.geom?.domain.seam_orientation === "Reversed" ? width - sigma : sigma;
   }
 
   public drawDomain(transportFrac: number, viewMode: string): void {
@@ -95,6 +102,7 @@ export class DomainAndChartsView {
     const wDom = this.geom.domain.width;
     const lDom = this.geom.domain.length;
     const isCover = viewMode === "cover";
+    this.cover = isCover;
     const totalTau = isCover ? 2 * lDom : lDom;
 
     const mapX = (tau: number) => pad + (tau / totalTau) * pw;
@@ -135,20 +143,24 @@ export class DomainAndChartsView {
     if (this.topo) {
       ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
       ctx.lineWidth = 1;
-      for (const f of this.topo.faces) {
-        const v0 = this.topo.vertices[f.vertices[0]];
-        const v1 = this.topo.vertices[f.vertices[1]];
-        const v2 = this.topo.vertices[f.vertices[2]];
-        if (!v0 || !v1 || !v2) continue;
-        ctx.beginPath();
-        ctx.moveTo(mapX(v0.tau), mapY(v0.sigma));
-        ctx.lineTo(mapX(v1.tau), mapY(v1.sigma));
-        ctx.lineTo(mapX(v2.tau), mapY(v2.sigma));
-        ctx.closePath();
-        ctx.stroke();
-        if (this.selectedCell === f.id) {
-          ctx.fillStyle = "rgba(250, 204, 21, 0.32)";
-          ctx.fill();
+      for (let sheet = 0; sheet < (isCover ? 2 : 1); sheet++) {
+        for (const f of this.topo.faces) {
+          const v0 = this.topo.vertices[f.vertices[0]];
+          const v1 = this.topo.vertices[f.vertices[1]];
+          const v2 = this.topo.vertices[f.vertices[2]];
+          if (!v0 || !v1 || !v2) continue;
+          const offset = sheet * lDom;
+          const y = (sigma: number) => mapY(this.sheetSigma(sigma, sheet, wDom));
+          ctx.beginPath();
+          ctx.moveTo(mapX(offset + v0.tau), y(v0.sigma));
+          ctx.lineTo(mapX(offset + v1.tau), y(v1.sigma));
+          ctx.lineTo(mapX(offset + v2.tau), y(v2.sigma));
+          ctx.closePath();
+          ctx.stroke();
+          if (this.selectedCell?.face === f.id && this.selectedCell.sheet === sheet) {
+            ctx.fillStyle = "rgba(250, 204, 21, 0.32)";
+            ctx.fill();
+          }
         }
       }
     }
