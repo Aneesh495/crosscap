@@ -27,6 +27,10 @@ def fmt_observation(val: float | None) -> str:
     return "not reported" if val is None else f"{val:.4g}"
 
 
+def fmt_reported(val: float | None, pattern: str, suffix: str = "") -> str:
+    return "not reported" if val is None else format(val, pattern) + suffix
+
+
 def emit_markdown_table(headers: list[str], rows: list[list[str]], caption: str, source_tag: str) -> str:
     sep = ["---"] * len(headers)
     lines = [
@@ -81,7 +85,7 @@ def build_tables_from_acceptance(acceptance_dir: pathlib.Path, out_dir: pathlib.
                 str(g.get("gate_id", "")),
                 str(g.get("description", "")).replace("|", "/"),
                 str(g.get("status", "")),
-                f"{g.get('elapsed_ms', 0)} ms",
+                fmt_reported(g.get("elapsed_ms"), "", " ms"),
             ]
             for g in gates
         ]
@@ -99,19 +103,20 @@ def build_tables_from_acceptance(acceptance_dir: pathlib.Path, out_dir: pathlib.
         errs = ref.get("errors_first_nonzero", [])
         r_rows = []
         for idx, lvl in enumerate(levels):
-            err_v = errs[idx] if idx < len(errs) else 0.0
+            err_v = errs[idx] if idx < len(errs) else None
             evals = lvl.get("lowest_eigenvalues", [])
             lam0 = f"{evals[0]:.6f}" if evals else "-"
             r_rows.append([
-                f"{lvl.get('mesh_h', 0.0):.5f}",
-                str(lvl.get("num_dofs", 0)),
+                fmt_reported(lvl.get("mesh_h"), ".5f"),
+                fmt_reported(lvl.get("num_dofs"), "d"),
                 lam0,
-                fmt_sci(err_v, 3),
+                fmt_reported(err_v, ".3e"),
             ])
         md = emit_markdown_table(
             ["Mesh h", "DOFs", "Lowest Eigenvalue", "Rel Error"],
             r_rows,
-            f"P1 Quotient FEM Refinement Convergence (mean order={ref.get('mean_convergence_order', 0.0):.3f})",
+            "P1 Quotient FEM Refinement Convergence (mean order="
+            + fmt_reported(ref.get("mean_convergence_order"), ".3f") + ")",
             tag,
         )
         t_path = out_dir / "fem_refinement_table.md"
