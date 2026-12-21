@@ -22,6 +22,11 @@ def fmt_fix(val: float, digits: int = 6) -> str:
     return f"{val:.{digits}f}"
 
 
+def fmt_observation(val: float | None) -> str:
+    """Distinguish a real zero from an observation the run did not produce."""
+    return "not reported" if val is None else f"{val:.4g}"
+
+
 def emit_markdown_table(headers: list[str], rows: list[list[str]], caption: str, source_tag: str) -> str:
     sep = ["---"] * len(headers)
     lines = [
@@ -58,7 +63,7 @@ def build_tables_from_acceptance(acceptance_dir: pathlib.Path, out_dir: pathlib.
             [
                 str(h.get("id", "")),
                 str(h.get("statement", "")).replace("|", "/"),
-                f"{h.get('observed', 0.0):.4g}",
+                fmt_observation(h.get("observed")),
                 str(h.get("outcome", "")),
             ]
             for h in hyps
