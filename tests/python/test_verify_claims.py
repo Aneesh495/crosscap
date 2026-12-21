@@ -71,6 +71,41 @@ class TableEvidenceTest(unittest.TestCase):
             self.assertIn("| null |  | not reported | not run |", table)
             self.assertIn("| measured |  | 0 | pass |", table)
 
+    def test_missing_gate_timings_and_refinement_errors_are_not_zero(self):
+        with TemporaryDirectory() as raw:
+            run = Path(raw)
+            (run / "ACCEPTANCE.json").write_text(
+                json.dumps({"run_id": "unit", "gates": [
+                    {"gate_id": "skipped", "status": "not run"},
+                    {"gate_id": "instant", "status": "pass", "elapsed_ms": 0},
+                ]}),
+                encoding="utf-8",
+            )
+            (run / "spectrum_artifact.json").write_text(
+                json.dumps({"refinement": {
+                    "levels": [{"mesh_h": 0.5, "num_dofs": 8},
+                               {"mesh_h": 0.25, "num_dofs": 16},
+                               {"num_dofs": 32}],
+                    "errors_first_nonzero": [0, None],
+                }}),
+                encoding="utf-8",
+            )
+            emitter = ROOT / "python" / "crosscap_lab" / "table_emitter.py"
+            out = run / "tables"
+            result = subprocess.run(
+                [sys.executable, str(emitter), "--acceptance", str(run), "--out", str(out)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            gates = (out / "gates_summary.md").read_text(encoding="utf-8")
+            self.assertIn("| skipped |  | not run | not reported |", gates)
+            self.assertIn("| instant |  | pass | 0 ms |", gates)
+            table = (out / "fem_refinement_table.md").read_text(encoding="utf-8")
+            self.assertIn("| 0.50000 | 8 | - | 0.000e+00 |", table)
+            self.assertIn("| 0.25000 | 16 | - | not reported |", table)
+            self.assertIn("| not reported | 32 | - | not reported |", table)
+            self.assertNotIn("mean order=0.000", table)
+
 
 if __name__ == "__main__":
     unittest.main()
