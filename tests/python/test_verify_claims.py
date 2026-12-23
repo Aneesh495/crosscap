@@ -107,5 +107,33 @@ class TableEvidenceTest(unittest.TestCase):
             self.assertNotIn("mean order=0.000", table)
 
 
+    def test_extended_studies_do_not_invent_zero_observations(self):
+        with TemporaryDirectory() as raw:
+            run = Path(raw)
+            (run / "ACCEPTANCE.json").write_text(json.dumps({"run_id": "unit"}))
+            ext = run / "studies_ext"
+            ext.mkdir()
+            (ext / "06_differential_and_cw_topology.json").write_text(json.dumps({
+                "calugareanu_white_knots": [
+                    {"half_twists": 2, "ribbon_twist": 0.0},
+                    {"half_twists": 3, "gauss_linking_number": None, "calugareanu_residual": 0.0}
+                ]}))
+            (ext / "08_advanced_fem_and_unoriented_cft.json").write_text(json.dumps({
+                "minimal_model_ladder": [
+                    {"model_name": "unknown", "num_primaries": 0},
+                    {"model_name": "known", "central_charge": 0.5, "p_involution_err": 0.0}
+                ]}))
+            emitter = ROOT / "python" / "crosscap_lab" / "table_emitter.py"
+            out = run / "tables"
+            result = subprocess.run([sys.executable, str(emitter), "--acceptance", str(run),
+                                     "--out", str(out)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            knots = (out / "knot_invariants_table.md").read_text()
+            self.assertIn("| 2 | not reported | 0.0000 | not reported | not reported |", knots)
+            self.assertIn("| 3 | not reported | not reported | not reported | 0.00e+00 |", knots)
+            models = (out / "minimal_models_table.md").read_text()
+            self.assertIn("| unknown | not reported | 0 | not reported | not reported | not reported |", models)
+            self.assertIn("| known | 0.5000 | not reported | not reported | 0.00e+00 | not reported |", models)
+
 if __name__ == "__main__":
     unittest.main()

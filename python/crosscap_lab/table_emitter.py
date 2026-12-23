@@ -133,11 +133,11 @@ def build_tables_from_acceptance(acceptance_dir: pathlib.Path, out_dir: pathlib.
             if knots:
                 k_rows = [
                     [
-                        str(k.get("half_twists", 0)),
-                        fmt_fix(float(k.get("gauss_linking_number", 0.0)), 4),
-                        fmt_fix(float(k.get("ribbon_twist", 0.0)), 4),
-                        fmt_fix(float(k.get("centerline_writhe", 0.0)), 4),
-                        fmt_sci(float(k.get("calugareanu_residual", 0.0)), 2),
+                        fmt_reported(k.get("half_twists"), "d"),
+                        fmt_reported(k.get("gauss_linking_number"), ".4f"),
+                        fmt_reported(k.get("ribbon_twist"), ".4f"),
+                        fmt_reported(k.get("centerline_writhe"), ".4f"),
+                        fmt_reported(k.get("calugareanu_residual"), ".2e"),
                     ]
                     for k in knots
                 ]
@@ -159,11 +159,11 @@ def build_tables_from_acceptance(acceptance_dir: pathlib.Path, out_dir: pathlib.
                 m_rows = [
                     [
                         str(m.get("model_name", "")),
-                        fmt_fix(float(m.get("central_charge", 0.0)), 4),
-                        str(m.get("num_primaries", 0)),
-                        fmt_sci(float(m.get("s_unitarity_err", 0.0)), 2),
-                        fmt_sci(float(m.get("p_involution_err", 0.0)), 2),
-                        fmt_sci(float(m.get("s_duality_max_rel_err_dd106", 0.0)), 2),
+                        fmt_reported(m.get("central_charge"), ".4f"),
+                        fmt_reported(m.get("num_primaries"), "d"),
+                        fmt_reported(m.get("s_unitarity_err"), ".2e"),
+                        fmt_reported(m.get("p_involution_err"), ".2e"),
+                        fmt_reported(m.get("s_duality_max_rel_err_dd106"), ".2e"),
                     ]
                     for m in models
                 ]
