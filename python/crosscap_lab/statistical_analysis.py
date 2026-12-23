@@ -70,12 +70,18 @@ def fit_ols_convergence_order(mesh_h: list[float], errors: list[float]) -> OlsCo
     """Fit log10(err) = p * log10(h) + c via ordinary least squares with standard error."""
     if len(mesh_h) != len(errors) or len(mesh_h) < 3:
         raise ValueError("Need at least 3 refinement points of equal length")
+    if any(not math.isfinite(h) or h <= 0 for h in mesh_h):
+        raise ValueError("Mesh widths must be finite and positive")
+    if any(not math.isfinite(e) or e < 0 for e in errors):
+        raise ValueError("Errors must be finite and nonnegative")
     xs = [math.log10(h) for h in mesh_h]
     ys = [math.log10(max(e, 1e-16)) for e in errors]
     n = float(len(xs))
     mx = sum(xs) / n
     my = sum(ys) / n
     sxx = sum((x - mx) ** 2 for x in xs)
+    if min(xs) == max(xs):
+        raise ValueError("Need distinct mesh widths to identify a convergence slope")
     sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
     syy = sum((y - my) ** 2 for y in ys)
     slope = sxy / max(sxx, 1e-30)
