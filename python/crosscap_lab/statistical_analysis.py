@@ -98,16 +98,28 @@ def fit_ols_convergence_order(mesh_h: list[float], errors: list[float]) -> OlsCo
 
 
 def jackknife_mean_and_error(samples: list[float], num_blocks: int = 10) -> tuple[float, float]:
-    """Delete-1 block jackknife estimator accounting for correlated Monte Carlo blocks."""
+    """Balanced contiguous delete-block jackknife for a correlated series.
+
+    All observations participate. For unequal blocks use deletion weights
+    (1 - block_size/n), reducing to the usual (B-1)/B jackknife formula
+    for equal blocks. The statistic is the full-sample mean, not the
+    unweighted mean of a truncated set of block means.
+    """
     n = len(samples)
+    if any(not math.isfinite(x) for x in samples):
+        raise ValueError("Jackknife samples must be finite")
+    mean_v = math.fsum(x / n for x in samples) if n else 0.0
     if n < num_blocks or num_blocks < 2:
-        mean_v = sum(samples) / max(n, 1)
         return mean_v, 0.0
-    bsize = n // num_blocks
-    block_means = [
-        sum(samples[k * bsize : (k + 1) * bsize]) / bsize
-        for k in range(num_blocks)
-    ]
-    full_mean = sum(block_means) / num_blocks
-    var = ((num_blocks - 1.0) / num_blocks) * sum((bm - full_mean) ** 2 for bm in block_means)
-    return full_mean, math.sqrt(var)
+    bsize, remainder = divmod(n, num_blocks)
+    start = 0
+    scaled_errors = []
+    for k in range(num_blocks):
+        size = bsize + (k < remainder)
+        block_mean = math.fsum(x / size for x in samples[start : start + size])
+        # theta_(-block) - theta = w/(1-w) * (theta - block_mean).
+        # Weighted squared deviations avoid separately reconstructing large sums.
+        weight = size / n
+        scaled_errors.append(weight / math.sqrt(1.0 - weight) * (mean_v - block_mean))
+        start += size
+    return mean_v, math.hypot(*scaled_errors)
