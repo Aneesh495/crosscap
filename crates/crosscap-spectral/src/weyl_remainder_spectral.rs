@@ -24,6 +24,7 @@ pub struct WeylRemainderReport {
     pub length: f64,
     pub lambda_max: f64,
     pub mode_count: usize,
+    /// Average right-continuous remainder over expanded real eigenstates.
     pub mean_oscillatory_remainder: f64,
     pub max_abs_remainder: f64,
     pub length_spectrum_peaks: Vec<LengthSpectrumPeak>,
@@ -71,18 +72,30 @@ pub fn analyze_weyl_remainder_and_length_spectrum(
     query.validate()?;
     let (modes, _) = enumerate_analytic_modes(query, lambda_max)?;
 
-    let mut cum = 0.0_f64;
+    // N(lambda) is right-continuous: all modes at the same represented
+    // eigenvalue enter the staircase together. Weight the empirical mean by
+    // real-state multiplicity, not by the count of compressed mode families.
+    let mut cum = 0usize;
     let mut sum_rem = 0.0_f64;
     let mut max_abs_rem = 0.0_f64;
-
-    for m in &modes {
-        cum += m.real_multiplicity as f64;
-        let smooth = smooth_weyl_count(query.kind, query.width, query.length, query.boundary_condition, m.eigenvalue);
-        let rem = cum - smooth;
-        sum_rem += rem;
+    let mut i = 0;
+    while i < modes.len() {
+        let eigenvalue = modes[i].eigenvalue;
+        let mut j = i;
+        let mut multiplicity = 0usize;
+        while j < modes.len() && modes[j].eigenvalue == eigenvalue {
+            multiplicity += modes[j].real_multiplicity;
+            j += 1;
+        }
+        cum += multiplicity;
+        let smooth = smooth_weyl_count(query.kind, query.width, query.length,
+                                       query.boundary_condition, eigenvalue);
+        let rem = cum as f64 - smooth;
+        sum_rem += multiplicity as f64 * rem;
         max_abs_rem = max_abs_rem.max(rem.abs());
+        i = j;
     }
-    let mean_oscillatory_remainder = sum_rem / (modes.len().max(1) as f64);
+    let mean_oscillatory_remainder = sum_rem / cum.max(1) as f64;
 
     // Evaluate length spectrum amplitude |sum_m mult_m * cos(ell * sqrt(lam_m)) * exp(-eps * lam_m)|
     // Wait: trace formula has Tr cos(ell * sqrt(Delta))! Let's measure Gaussian-windowed Fourier transform:
@@ -129,7 +142,7 @@ pub fn analyze_weyl_remainder_and_length_spectrum(
         width: query.width,
         length: query.length,
         lambda_max,
-        mode_count: cum as usize,
+        mode_count: cum,
         mean_oscillatory_remainder,
         max_abs_remainder: max_abs_rem,
         length_spectrum_peaks: peaks,
@@ -142,6 +155,32 @@ pub fn analyze_weyl_remainder_and_length_spectrum(
 mod tests {
     use super::*;
     use crosscap_types::TwistSector;
+
+    #[test]
+    fn staircase_summary_matches_expanded_right_continuous_count() {
+        for length in [1.0, 2.0, 2.5] {
+            let q = SpectralQuery {
+                kind: SurfaceKind::Mobius,
+                width: 1.0,
+                length,
+                boundary_condition: BoundaryCondition::Dirichlet,
+                twist_sector: TwistSector::Untwisted,
+            };
+            let report = analyze_weyl_remainder_and_length_spectrum(q, 600.0, 0.01).unwrap();
+            let (_, expanded) = enumerate_analytic_modes(q, 600.0).unwrap();
+            let mut direct = Vec::new();
+            for &lambda in &expanded {
+                let count = expanded.iter().filter(|&&x| x <= lambda).count();
+                direct.push(count as f64 - smooth_weyl_count(
+                    q.kind, q.width, q.length, q.boundary_condition, lambda));
+            }
+            let expected_mean = direct.iter().sum::<f64>() / direct.len() as f64;
+            let expected_max = direct.iter().fold(0.0_f64, |m, x| m.max(x.abs()));
+            assert_eq!(report.mode_count, expanded.len());
+            assert!((report.mean_oscillatory_remainder - expected_mean).abs() < 1e-10);
+            assert!((report.max_abs_remainder - expected_max).abs() < 1e-10);
+        }
+    }
 
     #[test]
     fn weyl_remainder_fluctuates_sublinearly_and_length_spectrum_spots_2w_and_2l() {
