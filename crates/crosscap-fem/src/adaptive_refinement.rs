@@ -130,6 +130,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn unavailable_eigenmode_returns_error_instead_of_panicking() {
+        for mode_idx in [1000, usize::MAX] {
+            let result = evaluate_eigenmode_residual_indicator(
+                SurfaceKind::Mobius, 1.0, 4.0, 3, 4,
+                BoundaryCondition::Dirichlet, TwistSector::Untwisted, mode_idx,
+            );
+            assert!(result.is_err());
+        }
+    }
+
+    #[test]
     fn adaptive_indicator_exhibits_no_spurious_seam_concentration_on_mobius() {
         let rep = evaluate_eigenmode_residual_indicator(
             SurfaceKind::Mobius,
