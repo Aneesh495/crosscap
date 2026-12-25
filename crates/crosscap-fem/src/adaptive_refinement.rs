@@ -2,7 +2,7 @@
 //! computes local element gradient-jump indicators eta_T across interior and twisted seam
 //! edges, driving 1-to-4 uniform/tagged marking and verifying error concentration behavior.
 
-use crosscap_types::{BoundaryCondition, Result, SurfaceKind, TwistSector};
+use crosscap_types::{BoundaryCondition, CrosscapError, Result, SurfaceKind, TwistSector};
 use serde::{Deserialize, Serialize};
 use crate::assembly::{assemble_p1_quotient, FemAssemblyConfig};
 use crate::solver::GeneralizedEigenSolver;
@@ -42,7 +42,13 @@ pub fn evaluate_eigenmode_residual_indicator(
         use_lumped_mass: false,
         embedding: crosscap_geometry::EmbeddingProfile::IntrinsicFlat,
     })?;
-    let sol = GeneralizedEigenSolver::solve_dense_cholesky_jacobi(&op, mode_idx + 2)?;
+    if mode_idx >= op.num_dofs {
+        return Err(CrosscapError::InvalidParameter {
+            name: "mode_idx".into(),
+            reason: format!("mode index {} outside {} degrees of freedom", mode_idx, op.num_dofs),
+        });
+    }
+    let sol = GeneralizedEigenSolver::solve_dense_cholesky_jacobi(&op, mode_idx.saturating_add(2))?;
     let lam = sol.eigenvalues[mode_idx];
     let u = &sol.eigenvectors[mode_idx];
 
