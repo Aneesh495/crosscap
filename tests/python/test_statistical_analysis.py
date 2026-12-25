@@ -19,6 +19,18 @@ class ConvergenceTests(unittest.TestCase):
             with self.subTest(h=h, e=e), self.assertRaisesRegex(ValueError, "finite"):
                 fit_ols_convergence_order(h, e)
 
+    def test_order_invariant_under_positive_error_rescaling(self):
+        h = [0.5, 0.25, 0.125, 0.0625]
+        for scale in (1., 1e-12, 1e-30, 1e-100):
+            with self.subTest(scale=scale):
+                result = fit_ols_convergence_order(h, [scale * x*x for x in h])
+                self.assertAlmostEqual(result.slope_order, 2., places=11)
+                self.assertAlmostEqual(result.r_squared, 1., places=11)
+
+    def test_zero_error_has_no_logarithmic_support(self):
+        with self.assertRaisesRegex(ValueError, "positive"):
+            fit_ols_convergence_order([.5, .25, .125], [1., .25, 0.])
+
     def test_quadratic_convergence_unchanged(self):
         h = [0.5, 0.25, 0.125]
         result = fit_ols_convergence_order(h, [3 * x*x for x in h])

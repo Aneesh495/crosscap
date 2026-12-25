@@ -80,10 +80,10 @@ def fit_ols_convergence_order(mesh_h: list[float], errors: list[float]) -> OlsCo
         raise ValueError("Need at least 3 refinement points of equal length")
     if any(not math.isfinite(h) or h <= 0 for h in mesh_h):
         raise ValueError("Mesh widths must be finite and positive")
-    if any(not math.isfinite(e) or e < 0 for e in errors):
-        raise ValueError("Errors must be finite and nonnegative")
+    if any(not math.isfinite(e) or e <= 0 for e in errors):
+        raise ValueError("Errors must be finite and positive for logarithmic convergence")
     xs = [math.log10(h) for h in mesh_h]
-    ys = [math.log10(max(e, 1e-16)) for e in errors]
+    ys = [math.log10(e) for e in errors]
     n = float(len(xs))
     mx = sum(xs) / n
     my = sum(ys) / n
@@ -92,11 +92,11 @@ def fit_ols_convergence_order(mesh_h: list[float], errors: list[float]) -> OlsCo
         raise ValueError("Need distinct mesh widths to identify a convergence slope")
     sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
     syy = sum((y - my) ** 2 for y in ys)
-    slope = sxy / max(sxx, 1e-30)
+    slope = sxy / sxx
     intercept = my - slope * mx
     ssr = sum((y - (slope * x + intercept)) ** 2 for x, y in zip(xs, ys))
-    se = math.sqrt((ssr / max(len(xs) - 2, 1)) / max(sxx, 1e-30))
-    r2 = 1.0 - (ssr / max(syy, 1e-30))
+    se = math.sqrt((ssr / max(len(xs) - 2, 1)) / sxx)
+    r2 = 1.0 - ssr / syy if syy > 0 else (1.0 if ssr == 0 else 0.0)
     return OlsConvergenceReport(
         slope_order=slope,
         standard_error=se,
