@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
-from crosscap_lab.statistical_analysis import fit_ols_convergence_order, jackknife_mean_and_error
+from crosscap_lab.statistical_analysis import fit_ols_convergence_order, jackknife_mean_and_error, compute_level_spacing_ratio_r
 
 
 class ConvergenceTests(unittest.TestCase):
@@ -43,6 +43,21 @@ class BlockJackknifeTests(unittest.TestCase):
         self.assertAlmostEqual(error,expected)
         with self.assertRaises(ValueError):
             jackknife_mean_and_error([1.,math.nan,3.],2)
+
+class SpacingEvidenceTests(unittest.TestCase):
+    def test_no_ratio_does_not_classify_spectrum(self):
+        for values in ([], [1.0], [1., 2.], [1., 1., 1.]):
+            with self.subTest(values=values):
+                result = compute_level_spacing_ratio_r(values)
+                self.assertEqual(result.num_spacings, 0)
+                self.assertEqual(result.classification, "insufficient_spacing_data")
+        self.assertEqual(compute_level_spacing_ratio_r([1.,2.,4.]).mean_ratio_r, .5)
+
+    def test_rejects_nonfinite_eigenvalues_and_invalid_tolerance(self):
+        for values, tolerance in (([1.,2.,math.nan],1e-9),([1.,2.,math.inf],1e-9),
+                                  ([1.,2.,3.],math.nan),([1.,2.,3.],-1.)):
+            with self.subTest(values=values,tolerance=tolerance), self.assertRaises(ValueError):
+                compute_level_spacing_ratio_r(values,tolerance)
 
 
 if __name__ == "__main__":

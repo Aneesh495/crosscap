@@ -37,6 +37,10 @@ def compute_level_spacing_ratio_r(eigenvalues: list[float], tol_deg: float = 1e-
     Note: exact symmetry degeneracies (e.g. s_n == 0 within tol_deg for +-r pairs) are filtered out
     into desymmetrized distinct energy levels before computing consecutive gaps!
     """
+    if not math.isfinite(tol_deg) or tol_deg < 0:
+        raise ValueError("Degeneracy tolerance must be finite and nonnegative")
+    if any(not math.isfinite(v) for v in eigenvalues):
+        raise ValueError("Eigenvalues must be finite")
     distinct: list[float] = []
     for v in sorted(eigenvalues):
         if v <= 1e-10:
@@ -55,7 +59,11 @@ def compute_level_spacing_ratio_r(eigenvalues: list[float], tol_deg: float = 1e-
     mean_r = sum(ratios) / len(ratios) if ratios else 0.0
     poisson_r = 2.0 * math.log(2.0) - 1.0  # ~0.38629
     goe_r = 0.5307
-    cls = "integrable_poisson_like" if abs(mean_r - poisson_r) < abs(mean_r - goe_r) else "repulsive_goe_like"
+    # Preserve the numeric zero sentinel for existing report readers, but
+    # explicitly mark the absence of ratio evidence rather than classifying it.
+    cls = ("insufficient_spacing_data" if not ratios else
+           "integrable_poisson_like" if abs(mean_r - poisson_r) < abs(mean_r - goe_r)
+           else "repulsive_goe_like")
 
     return SpacingStatisticsReport(
         num_spacings=len(ratios),
