@@ -57,6 +57,9 @@ impl Poly64 {
     }
 
     pub fn mul(&self, other: &Self) -> Self {
+        if self.coeffs.is_empty() || other.coeffs.is_empty() {
+            return Self::from_coeffs(vec![0.0]);
+        }
         let mut out = vec![0.0_f64; self.coeffs.len() + other.coeffs.len() - 1];
         for (i, &a) in self.coeffs.iter().enumerate() {
             for (j, &b) in other.coeffs.iter().enumerate() {
@@ -219,6 +222,18 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_coefficient_vector_obeys_zero_polynomial_identities() {
+        let empty = Poly64 { coeffs: vec![] };
+        let zero = Poly64::from_coeffs(vec![0.0]);
+        let p = Poly64::from_coeffs(vec![1.0, -2.0, 3.0]);
+        assert_eq!(empty.add(&p), p);
+        assert_eq!(empty.derivative(), zero);
+        assert_eq!(empty.mul(&p), zero);
+        assert_eq!(p.mul(&empty), zero);
+        assert_eq!(empty.mul(&empty), zero);
+    }
 
     #[test]
     fn high_order_gl_integrates_smooth_exponential_to_30_digits() {
