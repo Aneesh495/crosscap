@@ -248,4 +248,24 @@ mod tests {
         assert_eq!(f1, f2);
         assert_eq!(f1, BigRational::from_i64(50));
     }
+
+    #[test]
+    fn rational_conversion_rounds_balanced_huge_and_subnormal_values() {
+        let huge = BigInt::from(1) << 2000usize;
+        let a = BigRational::new(&huge * 3 + 1, &huge * 2).unwrap();
+        assert_eq!(a.to_f64(), 1.5);
+        assert_eq!((-a).to_f64(), -1.5);
+        let half_subnormal = BigInt::from(1) << 1075usize;
+        let below = BigRational::new(BigInt::from(1), half_subnormal.clone()).unwrap();
+        assert_eq!(below.to_f64().to_bits(), 0);
+        assert_eq!((-below).to_f64().to_bits(), 1u64 << 63);
+        let tie = BigRational::new(BigInt::from(3), half_subnormal).unwrap();
+        assert_eq!(tie.to_f64().to_bits(), 2);
+        let one_midpoint = (BigInt::from(1) << 53usize) + 1;
+        let one_denominator = BigInt::from(1) << 53usize;
+        assert_eq!(BigRational::new(one_midpoint, one_denominator).unwrap().to_f64(), 1.0);
+        let overflow_midpoint = (BigInt::from(1) << 1024usize) - (BigInt::from(1) << 970usize);
+        assert_eq!(BigRational::new(&overflow_midpoint - 1, BigInt::from(1)).unwrap().to_f64(), f64::MAX);
+        assert_eq!(BigRational::new(overflow_midpoint, BigInt::from(1)).unwrap().to_f64(), f64::INFINITY);
+    }
 }
