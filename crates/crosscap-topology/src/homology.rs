@@ -471,3 +471,76 @@ mod tests {
         assert_eq!(h.boundary_component_count, 2);
     }
 }
+
+/// Coefficient-field rank of an abstract Smith diagonal certificate.
+/// Unimodular transformations preserve rank after reduction modulo a prime.
+/// This is not a new homology computation, and does not assert that the
+/// supplied factors belong to any particular surface.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SmithFieldRankProfile {
+    pub integral_rank: usize,
+    pub field_rank: usize,
+    pub kernel_dimension: usize,
+    pub vanished_factors: Vec<usize>,
+}
+
+/// The positive nonzero Smith factors must form a divisibility chain.
+/// Fixed small primes are enough for the mathematical diagnostic.
+pub fn smith_field_rank_profile(rows: usize, cols: usize, diagonal: &[BigInt], prime: u8)
+    -> Option<SmithFieldRankProfile> {
+    if !matches!(prime, 2 | 3 | 5) || diagonal.len() > rows.min(cols) ||
+        diagonal.iter().any(|x| x.sign() != num_bigint::Sign::Plus) {
+        return None;
+    }
+    let zero = BigInt::from(0);
+    if diagonal.windows(2).any(|w| &w[1] % &w[0] != zero) { return None; }
+    let p = BigInt::from(prime);
+    let vanished: Vec<_> = diagonal.iter().enumerate().filter_map(|(i,d)|
+        (d % &p == zero).then_some(i)).collect();
+    let field_rank = diagonal.len() - vanished.len();
+    Some(SmithFieldRankProfile {
+        integral_rank: diagonal.len(), field_rank,
+        kernel_dimension: cols-field_rank, vanished_factors: vanished,
+    })
+}
+
+#[cfg(test)]
+mod smith_field_rank_tests {
+    use super::*;
+
+    #[test]
+    fn smith_rank_loss_matches_direct_finite_kernel_after_unimodular_changes() {
+        for a in 1..=8_i32 {
+            for b in 1..=8_i32 {
+                for c in 1..=8_i32 {
+                    if b%a != 0 || c%b != 0 { continue; }
+                    let d = [BigInt::from(a),BigInt::from(b),BigInt::from(c)];
+                    // Row 1 += row 0; column 2 -= column 1.
+                    let matrix = [[a,0,0],[a,b,-b],[0,0,c]];
+                    for p in [2_i32,3,5] {
+                        let report = smith_field_rank_profile(3,3,&d,p as u8).unwrap();
+                        let mut kernel = 0_u32;
+                        for x in 0..p { for y in 0..p { for z in 0..p {
+                            let v = [x,y,z];
+                            if matrix.iter().all(|row| {
+                                row.iter().zip(v).map(|(a,b)| a*b).sum::<i32>().rem_euclid(p) == 0
+                            }) { kernel += 1; }
+                        }}}
+                        assert_eq!(kernel, (p as u32).pow(report.kernel_dimension as u32));
+                        assert_eq!(report.field_rank + report.vanished_factors.len(), 3);
+                        if p == 2 {
+                            let dense: Vec<Vec<u8>> = matrix.iter().map(|r| r.iter().map(|x| x.rem_euclid(2) as u8).collect()).collect();
+                            assert_eq!(rank_mod2(&dense), report.field_rank);
+                        }
+                    }
+                }
+            }
+        }
+        let factors = [BigInt::from(1),BigInt::from(2),BigInt::from(6)];
+        let report = smith_field_rank_profile(4,5,&factors,2).unwrap();
+        assert_eq!((report.integral_rank,report.field_rank,report.kernel_dimension),(3,1,4));
+        assert_eq!(report.vanished_factors,vec![1,2]);
+        assert!(smith_field_rank_profile(2,2,&[BigInt::from(2),BigInt::from(3)],2).is_none());
+        assert!(smith_field_rank_profile(3,3,&factors,4).is_none());
+    }
+}
