@@ -70,11 +70,22 @@ impl Interval64 {
 
     /// Midpoint and radius representation.
     pub fn mid(&self) -> f64 {
-        0.5 * (self.lo + self.hi)
+        let sum = self.lo + self.hi;
+        if sum.is_infinite() && self.lo.is_finite() && self.hi.is_finite() {
+            0.5 * self.lo + 0.5 * self.hi
+        } else {
+            0.5 * sum
+        }
     }
 
     pub fn radius(&self) -> f64 {
-        next_up_f64(0.5 * (self.hi - self.lo))
+        let width = self.hi - self.lo;
+        let half_width = if width.is_infinite() && self.lo.is_finite() && self.hi.is_finite() {
+            0.5 * self.hi - 0.5 * self.lo
+        } else {
+            0.5 * width
+        };
+        next_up_f64(half_width)
     }
 
     pub fn width(&self) -> f64 {
@@ -330,6 +341,22 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn midpoint_and_radius_preserve_large_finite_interval_parts() {
+        let max = f64::MAX;
+        let a = Interval64::new(max / 2.0, max);
+        let midpoint = a.mid();
+        assert!(midpoint.is_finite() && a.contains(midpoint));
+        assert!((midpoint / max - 0.75).abs() < 1e-15);
+        let b = Interval64::new(-max, max / 2.0);
+        let radius = b.radius();
+        assert!(radius.is_finite());
+        assert!(radius / max >= 0.75 && radius / max < 0.750000000000001);
+        let min = f64::from_bits(1);
+        assert_eq!(Interval64::point(min).mid(), min);
+        assert_eq!(Interval64::point(-min).mid(), -min);
+    }
 
     #[test]
     fn interval_encloses_pi_and_trig_identities() {
