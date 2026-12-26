@@ -70,11 +70,22 @@ impl Interval64 {
 
     /// Midpoint and radius representation.
     pub fn mid(&self) -> f64 {
-        0.5 * (self.lo + self.hi)
+        let sum = self.lo + self.hi;
+        if sum.is_infinite() && self.lo.is_finite() && self.hi.is_finite() {
+            0.5 * self.lo + 0.5 * self.hi
+        } else {
+            0.5 * sum
+        }
     }
 
     pub fn radius(&self) -> f64 {
-        next_up_f64(0.5 * (self.hi - self.lo))
+        let width = self.hi - self.lo;
+        let half_width = if width.is_infinite() && self.lo.is_finite() && self.hi.is_finite() {
+            0.5 * self.hi - 0.5 * self.lo
+        } else {
+            0.5 * width
+        };
+        next_up_f64(half_width)
     }
 
     pub fn width(&self) -> f64 {
