@@ -5,6 +5,7 @@
 pub mod alexander_duality;
 pub mod barycentric_dual;
 pub mod braid_twist_group;
+pub mod boundary_labels;
 pub mod builders;
 pub mod cech_nerve;
 pub mod chains;
