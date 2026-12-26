@@ -106,27 +106,68 @@ impl BigRational {
         }
     }
 
-    /// Exact conversion to f64 via scaled integer division.
+    /// Convert the exact ratio to binary64, rounding nearest with ties to even.
+    /// The numerator and denominator are never converted separately to floats.
     pub fn to_f64(&self) -> f64 {
         if self.is_zero() {
             return 0.0;
         }
-        let (s_num, num_digits) = self.num.to_u64_digits();
-        let (_, den_digits) = self.den.to_u64_digits();
-        let mut nf = 0.0_f64;
-        for (i, &d) in num_digits.iter().enumerate() {
-            nf += (d as f64) * (2.0_f64).powi((i * 64) as i32);
+        let sign = if self.num.sign() == Sign::Minus { 1u64 << 63 } else { 0 };
+        let n = abs_bigint(&self.num);
+        let d = &self.den;
+        let diff = i128::from(n.bits()) - i128::from(d.bits());
+        if diff > 1024 {
+            return f64::from_bits(sign | (0x7ffu64 << 52));
         }
-        let mut df = 0.0_f64;
-        for (i, &d) in den_digits.iter().enumerate() {
-            df += (d as f64) * (2.0_f64).powi((i * 64) as i32);
+        if diff < -1075 {
+            return f64::from_bits(sign);
         }
-        let val = nf / df;
-        if s_num == Sign::Minus {
-            -val
+        let mut exponent = diff as i32;
+        // A bit-length difference is at most one above floor(log2(n/d)).
+        let below = if exponent >= 0 {
+            n.cmp(&(d << exponent as usize)).is_lt()
         } else {
-            val
+            (&n << (-exponent) as usize).cmp(d).is_lt()
+        };
+        if below {
+            exponent -= 1;
         }
+        if exponent > 1023 {
+            return f64::from_bits(sign | (0x7ffu64 << 52));
+        }
+        if exponent < -1075 {
+            return f64::from_bits(sign);
+        }
+        // Round at the exact binary quantum: e-52 for normal numbers,
+        // -1074 for subnormals. Integer quotient/remainder resolves ties.
+        let subnormal = exponent < -1022;
+        let shift = if subnormal { 1074 } else { 52 - exponent };
+        let (scaled_n, scaled_d) = if shift >= 0 {
+            (&n << shift as usize, d.clone())
+        } else {
+            (n, d << (-shift) as usize)
+        };
+        let q = &scaled_n / &scaled_d;
+        let remainder = scaled_n % &scaled_d;
+        let (_, digits) = q.to_u64_digits();
+        let mut significand = digits.first().copied().unwrap_or(0);
+        let twice_remainder = remainder << 1usize;
+        if twice_remainder > scaled_d || (twice_remainder == scaled_d && significand & 1 == 1) {
+            significand += 1;
+        }
+        if subnormal {
+            // Carry into the smallest normal is encoded by bit 52 itself.
+            return f64::from_bits(sign | significand);
+        }
+        if significand == (1u64 << 53) {
+            significand >>= 1;
+            exponent += 1;
+        }
+        if exponent > 1023 {
+            return f64::from_bits(sign | (0x7ffu64 << 52));
+        }
+        let exponent_bits = ((exponent + 1023) as u64) << 52;
+        f64::from_bits(sign | exponent_bits | (significand - (1u64 << 52)))
     }
 }
 
@@ -247,5 +288,25 @@ mod tests {
         let f2 = exact_strip_frequency_coeff(5, 5, &w, &l);
         assert_eq!(f1, f2);
         assert_eq!(f1, BigRational::from_i64(50));
+    }
+
+    #[test]
+    fn rational_conversion_rounds_balanced_huge_and_subnormal_values() {
+        let huge = BigInt::from(1) << 2000usize;
+        let a = BigRational::new(&huge * 3 + 1, &huge * 2).unwrap();
+        assert_eq!(a.to_f64(), 1.5);
+        assert_eq!((-a).to_f64(), -1.5);
+        let half_subnormal = BigInt::from(1) << 1075usize;
+        let below = BigRational::new(BigInt::from(1), half_subnormal.clone()).unwrap();
+        assert_eq!(below.to_f64().to_bits(), 0);
+        assert_eq!((-below).to_f64().to_bits(), 1u64 << 63);
+        let tie = BigRational::new(BigInt::from(3), half_subnormal).unwrap();
+        assert_eq!(tie.to_f64().to_bits(), 2);
+        let one_midpoint = (BigInt::from(1) << 53usize) + 1;
+        let one_denominator = BigInt::from(1) << 53usize;
+        assert_eq!(BigRational::new(one_midpoint, one_denominator).unwrap().to_f64(), 1.0);
+        let overflow_midpoint = (BigInt::from(1) << 1024usize) - (BigInt::from(1) << 970usize);
+        assert_eq!(BigRational::new(&overflow_midpoint - 1, BigInt::from(1)).unwrap().to_f64(), f64::MAX);
+        assert_eq!(BigRational::new(overflow_midpoint, BigInt::from(1)).unwrap().to_f64(), f64::INFINITY);
     }
 }
