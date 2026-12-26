@@ -48,6 +48,55 @@ impl RationalPoly {
         acc
     }
 
+    /// Exact dyadic subdivision enclosure on the abstract unit interval.
+    /// Depth 0 is the Bernstein hull; each midpoint split only tightens it.
+    /// Explicit finite budgets avoid expanding unbounded coefficient vectors.
+    pub fn unit_range_refined(&self, depth: usize) -> Result<(BigRational, BigRational)> {
+        if depth > 6 || self.coeffs.len() > 33 {
+            return Err(CrosscapError::InvalidParameter {
+                name: "unit range budget".into(),
+                reason: "degree must be at most 32 and subdivision depth at most 6".into(),
+            });
+        }
+        if self.is_zero() {
+            return Ok((BigRational::zero(), BigRational::zero()));
+        }
+        let n = self.coeffs.len() - 1;
+        let mut bs = Vec::with_capacity(n + 1);
+        for k in 0..=n {
+            let mut w = BigRational::one();
+            let mut b = BigRational::zero();
+            for (i, c) in self.coeffs.iter().take(k + 1).enumerate() {
+                b = b + c.clone() * w.clone();
+                if i < k {
+                    w = w * BigRational::from_ratio((k-i) as i64, (n-i) as i64)?;
+                }
+            }
+            bs.push(b);
+        }
+        let mut leaves = vec![bs];
+        let two = BigRational::from_i64(2);
+        for _ in 0..depth {
+            let mut next = Vec::with_capacity(leaves.len() * 2);
+            for mut row in leaves {
+                let mut left = vec![row[0].clone()];
+                let mut right = vec![row.last().unwrap().clone()];
+                while row.len() > 1 {
+                    row = row.windows(2).map(|w|
+                        (w[0].clone() + w[1].clone()) / two.clone()).collect();
+                    left.push(row[0].clone());
+                    right.push(row.last().unwrap().clone());
+                }
+                right.reverse();
+                next.extend([left, right]);
+            }
+            leaves = next;
+        }
+        let lo = leaves.iter().flatten().min().unwrap().clone();
+        let hi = leaves.iter().flatten().max().unwrap().clone();
+        Ok((lo, hi))
+    }
+
     pub fn derivative(&self) -> Self {
         if self.coeffs.len() <= 1 {
             return Self::zero();
@@ -193,6 +242,34 @@ impl RationalPoly {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dyadic_range_refinement_is_nested_and_exact_at_quadratic_extremum() {
+        let p = RationalPoly::from_i64_coeffs(&[0, 1, -1]);
+        let zero = BigRational::zero();
+        assert_eq!(p.unit_range_refined(0).unwrap(), (zero.clone(), BigRational::from_ratio(1, 2).unwrap()));
+        assert_eq!(p.unit_range_refined(1).unwrap(), (zero.clone(), BigRational::from_ratio(1, 4).unwrap()));
+        assert_eq!(RationalPoly::zero().unit_range_refined(2).unwrap(), (zero.clone(), zero));
+        assert!(p.unit_range_refined(7).is_err());
+        for a in -2..=2 {
+            for b in -2..=2 {
+                for c in -2..=2 {
+                    let q = RationalPoly::from_i64_coeffs(&[a,b,c]);
+                    let mut parent = q.unit_range_refined(0).unwrap();
+                    for depth in 1..=3 {
+                        let (lo,hi) = q.unit_range_refined(depth).unwrap();
+                        assert!(parent.0 <= lo && hi <= parent.1);
+                        for i in 0..=8 {
+                            let x = BigRational::from_ratio(i,8).unwrap();
+                            let y = q.eval(&x);
+                            assert!(lo <= y && y <= hi);
+                        }
+                        parent = (lo,hi);
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn rational_poly_gcd_and_sturm_exact_root_counting_work() {
