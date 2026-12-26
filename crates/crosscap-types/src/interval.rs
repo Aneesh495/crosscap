@@ -226,6 +226,36 @@ impl Interval64 {
     }
 }
 
+/// Outward enclosure of the measure of a finite closed interval union.
+/// Unlike summing individual widths, overlaps and repeated components count
+/// only once. Isolated points have zero measure. Only finite ordered inputs
+/// are accepted; an overflowing true width has an infinite upper enclosure.
+pub fn interval_union_measure(intervals: &[Interval64]) -> Option<Interval64> {
+    if intervals.iter().any(|v| !v.lo.is_finite() || !v.hi.is_finite() || v.lo > v.hi) {
+        return None;
+    }
+    let mut ordered = intervals.to_vec();
+    ordered.sort_by(|a,b| a.lo.total_cmp(&b.lo).then(a.hi.total_cmp(&b.hi)));
+    let mut total = Interval64::point(0.0);
+    let mut active: Option<Interval64> = None;
+    let add_width = |sum: Interval64, iv: Interval64| {
+        if iv.lo == iv.hi { return sum; }
+        let width = iv.hi - iv.lo;
+        let lo = next_down_f64(width).max(0.0);
+        let hi = next_up_f64(width);
+        Interval64::new(next_down_f64(sum.lo + lo).max(0.0), next_up_f64(sum.hi + hi))
+    };
+    for v in ordered {
+        match active {
+            Some(curr) if v.lo <= curr.hi => active = Some(curr.hull(v)),
+            Some(curr) => { total = add_width(total, curr); active = Some(v); }
+            None => active = Some(v),
+        }
+    }
+    if let Some(last) = active { total = add_width(total, last); }
+    Some(total)
+}
+
 impl Add for Interval64 {
     type Output = Self;
     #[inline]
@@ -384,5 +414,32 @@ mod tests {
         }
         assert!(x.contains(std::f64::consts::SQRT_2));
         assert!(x.width() < 1e-14);
+    }
+}
+
+#[cfg(test)]
+mod union_measure_tests {
+    use super::*;
+    #[test]
+    fn finite_union_measure_matches_integer_cell_oracle() {
+        let ranges: Vec<_> = (0..5).flat_map(|a| (a..5).map(move |b| Interval64::new(a as f64,b as f64))).collect();
+        for &a in &ranges {
+            for &b in &ranges {
+                for &c in &ranges {
+                    let input=[a,b,c];
+                    let expected=(0..4).filter(|i| input.iter().any(|r| r.contains(*i as f64+0.5))).count() as f64;
+                    let got=interval_union_measure(&input).unwrap();
+                    assert!(got.contains(expected));
+                    assert!(got.lo>=0.0 && got.hi-got.lo < 1e-12);
+                    assert_eq!(got, interval_union_measure(&[c,b,a]).unwrap());
+                }
+            }
+        }
+        assert_eq!(interval_union_measure(&[]),Some(Interval64::point(0.0)));
+        assert_eq!(interval_union_measure(&[Interval64::point(1.0)]),Some(Interval64::point(0.0)));
+        assert!(interval_union_measure(&[Interval64::point(f64::NAN)]).is_none());
+        let huge=interval_union_measure(&[Interval64::new(-f64::MAX,f64::MAX)]).unwrap();
+        assert!(huge.lo.is_finite());
+        assert_eq!(huge.hi,f64::INFINITY);
     }
 }
