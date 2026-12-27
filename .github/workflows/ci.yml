@@ -34,3 +34,10 @@ jobs:
         run: cargo run --bin crosscap -- validate --out artifacts/ci-validate
       - name: Native standalone finite filtration CLI
         run: bash study/finite-filtration/verify.sh
+      - name: Reproducible finite filtration source kit
+        run: bash study/finite-filtration/verify-package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finite-filtration-source
+          path: artifacts/finite-filtration-source.tar.gz
+          if-no-files-found: error
