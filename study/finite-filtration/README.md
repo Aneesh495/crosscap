@@ -26,3 +26,13 @@ boundary of a tetrahedron, with H2 born at level 3. The native code is shared
 with the topology crate, not a second implementation. Neither geometry nor
 physics is required. Invalid input or unsupported dimensions return a nonzero
 status without a partial report. The abstract complex dimension is at most two.
+
+## Source kit
+
+From a Git checkout, run `bash study/finite-filtration/verify-package.sh`.
+The gate checks the nine tracked inputs against their exact Git blobs,
+compiles the native standalone test suite and CLI both in the source
+tree and in a completely separate extraction, and compares three
+source archives byte for byte. The resulting source-only artifact is
+`artifacts/finite-filtration-source.tar.gz`. It contains no executable,
+geometric model, browser assets or network service.
