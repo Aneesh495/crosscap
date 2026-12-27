@@ -114,6 +114,50 @@ impl FiniteFiltration {
     }
 }
 
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExactBar {
+    pub dimension: usize,
+    pub birth: i32,
+    pub death: Option<i32>,
+    pub multiplicity: usize,
+}
+
+impl FiniteFiltration {
+    /// Exact half-open intervals obtained by discrete differences of the
+    /// inclusion-rank table. Tied births enter simultaneously; zero-length
+    /// bars are not present. All rows use the actual sorted distinct levels.
+    pub fn barcode(&self, dim: usize) -> Result<Vec<ExactBar>, FiltrationError> {
+        if dim > 2 { return Err(FiltrationError::Domain); }
+        let levels = self.levels();
+        let n = levels.len();
+        if n == 0 { return Ok(Vec::new()); }
+        let mut table = vec![vec![0_usize; n]; n];
+        for i in 0..n {
+            for j in i..n {
+                table[i][j] = self.inclusion_rank(dim, levels[i], levels[j])?;
+            }
+        }
+        let mut bars = Vec::new();
+        for i in 0..n {
+            let prev = |j: usize| if i == 0 { 0 } else { table[i-1][j] };
+            for j in i+1..n {
+                let x = table[i][j-1] + prev(j);
+                let y = prev(j-1) + table[i][j];
+                let multiplicity = x.checked_sub(y).ok_or(FiltrationError::Domain)?;
+                if multiplicity > 0 {
+                    bars.push(ExactBar { dimension: dim, birth: levels[i], death: Some(levels[j]), multiplicity });
+                }
+            }
+            let multiplicity = table[i][n-1].checked_sub(prev(n-1)).ok_or(FiltrationError::Domain)?;
+            if multiplicity > 0 {
+                bars.push(ExactBar { dimension: dim, birth: levels[i], death: None, multiplicity });
+            }
+        }
+        Ok(bars)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -199,5 +243,42 @@ mod tests {
         assert!(FiniteFiltration::new(&[(vec![0],0),(vec![0],1)]).is_err());
         assert_eq!(f.inclusion_rank(1,2,1),Err(FiltrationError::Domain));
         assert_eq!(FiniteFiltration::new(&[]).unwrap().inclusion_rank(2,-1,0),Ok(0));
+    }
+
+    #[test]
+    fn exact_barcode_reconstructs_all_literal_ranks() {
+        let mut checked = 0;
+        let mut bars = 0;
+        for a in 0..=2 {
+            for b in 0..=2 {
+                for c in 0..=2 {
+                    for fill in 0..=1 {
+                        let cells = vec![(vec![0],0),(vec![1],0),(vec![2],0),
+                            (vec![0,1],a),(vec![0,2],b),(vec![1,2],c),
+                            (vec![0,1,2],a.max(b).max(c)+fill)];
+                        let f = FiniteFiltration::new(&cells).unwrap();
+                        for dim in 0..=2 {
+                            let intervals = f.barcode(dim).unwrap();
+                            bars += intervals.iter().map(|b| b.multiplicity).sum::<usize>();
+                            for s in -1..=3 {
+                                for t in s..=3 {
+                                    let reconstructed: usize = intervals.iter().filter(|b| b.birth<=s &&
+                                        b.death.map_or(true, |death| death>t))
+                                        .map(|b| b.multiplicity).sum();
+                                    assert_eq!(reconstructed, literal(&cells,dim,s,t));
+                                    checked += 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!((checked,bars),(2430,137));
+        let f = FiniteFiltration::new(&[(vec![0],i32::MIN),(vec![1],i32::MAX),
+            (vec![0,1],i32::MAX)]).unwrap();
+        assert_eq!(f.barcode(0),Ok(vec![ExactBar {dimension:0,birth:i32::MIN,death:None,multiplicity:1}]));
+        assert_eq!(f.barcode(1),Ok(vec![]));
+        assert!(f.barcode(3).is_err());
     }
 }
