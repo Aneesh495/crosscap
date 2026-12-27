@@ -13,6 +13,7 @@ pub mod cohomology;
 pub mod cohomology_ring;
 pub mod covering_tower;
 pub mod discrete_exterior_complex;
+pub mod finite_filtration;
 pub mod halfedge;
 pub mod homology;
 pub mod lefschetz_fixed_point;
