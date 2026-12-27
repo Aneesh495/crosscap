@@ -32,3 +32,5 @@ jobs:
         run: bun run build
       - name: Run diagnostic validation and negative controls
         run: cargo run --bin crosscap -- validate --out artifacts/ci-validate
+      - name: Native standalone finite filtration CLI
+        run: bash study/finite-filtration/verify.sh
