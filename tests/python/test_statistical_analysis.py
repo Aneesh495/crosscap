@@ -27,6 +27,16 @@ class ConvergenceTests(unittest.TestCase):
                 self.assertAlmostEqual(result.slope_order, 2., places=11)
                 self.assertAlmostEqual(result.r_squared, 1., places=11)
 
+    def test_nearly_equal_large_mesh_widths_preserve_identifiable_log_slope(self):
+        x=1.e200
+        h=[x,math.nextafter(x,math.inf),math.nextafter(math.nextafter(x,math.inf),math.inf)]
+        self.assertEqual(len(set(h)),3)
+        result=fit_ols_convergence_order(h,h)
+        self.assertAlmostEqual(result.slope_order,1.,places=12)
+        self.assertAlmostEqual(result.intercept_log10,0.,places=12)
+        self.assertAlmostEqual(result.r_squared,1.,places=12)
+        self.assertAlmostEqual(result.standard_error,0.,places=12)
+
     def test_zero_error_has_no_logarithmic_support(self):
         with self.assertRaisesRegex(ValueError, "positive"):
             fit_ols_convergence_order([.5, .25, .125], [1., .25, 0.])
