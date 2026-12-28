@@ -154,12 +154,16 @@ impl CsrMatrix {
                 pt_rows[p.col_idx[idx]].push((r, p.values[idx]));
             }
         }
-        // Compute (A * P) rows as sparse lists, then multiply by P^T.
-        let mut coo = CooMatrix::new(p.cols, p.cols);
-        for i in 0..p.cols {
+        // Each BTreeMap output row is already sorted and coalesced.
+        // Emit CSR directly instead of rebuilding an identical COO and row maps.
+        let mut row_ptr = Vec::with_capacity(p.cols + 1);
+        let mut col_idx = Vec::new();
+        let mut values = Vec::new();
+        row_ptr.push(0);
+        for bucket in &pt_rows {
             // Accumulate row i of (P^T * A) over raw indices
             let mut row_a: BTreeMap<usize, f64> = BTreeMap::new();
-            for &(raw_r, p_val) in &pt_rows[i] {
+            for &(raw_r, p_val) in bucket {
                 for idx in self.row_ptr[raw_r]..self.row_ptr[raw_r + 1] {
                     *row_a.entry(self.col_idx[idx]).or_insert(0.0) += p_val * self.values[idx];
                 }
@@ -173,11 +177,19 @@ impl CsrMatrix {
             }
             for (j, v) in out_row {
                 if v.abs() > 1e-18 {
-                    coo.push(i, j, v);
+                    col_idx.push(j);
+                    values.push(v);
                 }
             }
+            row_ptr.push(col_idx.len());
         }
-        Ok(coo.to_csr())
+        Ok(CsrMatrix {
+            rows: p.cols,
+            cols: p.cols,
+            row_ptr,
+            col_idx,
+            values,
+        })
     }
 
     pub fn to_dense(&self) -> SymMatrix {
@@ -459,6 +471,113 @@ pub fn norm2(a: &[f64]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn prior_projection(a: &CsrMatrix, p: &CsrMatrix) -> Result<CsrMatrix> {
+        if a.rows != p.rows || a.cols != p.rows {
+            return Err(CrosscapError::NumericalFailure {
+                stage: "congruent_project".into(),
+                reason: format!(
+                    "projection rows {} must match square matrix size {}x{}",
+                    p.rows, a.rows, a.cols
+                ),
+            });
+        }
+        // Build P^T in CSR-like row buckets
+        let mut pt_rows: Vec<Vec<(usize, f64)>> = vec![Vec::new(); p.cols];
+        for r in 0..p.rows {
+            for idx in p.row_ptr[r]..p.row_ptr[r + 1] {
+                pt_rows[p.col_idx[idx]].push((r, p.values[idx]));
+            }
+        }
+        // Compute (A * P) rows as sparse lists, then multiply by P^T.
+        let mut coo = CooMatrix::new(p.cols, p.cols);
+        for i in 0..p.cols {
+            // Accumulate row i of (P^T * A) over raw indices
+            let mut row_a: BTreeMap<usize, f64> = BTreeMap::new();
+            for &(raw_r, p_val) in &pt_rows[i] {
+                for idx in a.row_ptr[raw_r]..a.row_ptr[raw_r + 1] {
+                    *row_a.entry(a.col_idx[idx]).or_insert(0.0) += p_val * a.values[idx];
+                }
+            }
+            // Multiply row_a by P
+            let mut out_row: BTreeMap<usize, f64> = BTreeMap::new();
+            for (raw_c, val) in row_a {
+                for idx in p.row_ptr[raw_c]..p.row_ptr[raw_c + 1] {
+                    *out_row.entry(p.col_idx[idx]).or_insert(0.0) += val * p.values[idx];
+                }
+            }
+            for (j, v) in out_row {
+                if v.abs() > 1e-18 {
+                    coo.push(i, j, v);
+                }
+            }
+        }
+        Ok(coo.to_csr())
+    }
+
+    #[test]
+    fn projection_sparse_rows_match_exact_prior_and_dense_oracle() {
+        let mut a = CooMatrix::new(5, 5);
+        let mut p = CooMatrix::new(5, 3);
+        for i in 0..5 {
+            a.push(i, i, 3.0);
+            if i + 1 < 5 {
+                a.push(i, i + 1, -1.0);
+                a.push(i + 1, i, -1.0);
+            }
+            p.push(i, i % 3, if i % 2 == 0 { 1.0 } else { -1.0 });
+            p.push(i, (i + 1) % 3, 0.5);
+        }
+        let a = a.to_csr();
+        let p = p.to_csr();
+        let result = a.congruent_project(&p).unwrap();
+        assert_eq!(result, prior_projection(&a, &p).unwrap());
+        let dense_a = a.to_dense();
+        let mut dense_p = [[0.0; 3]; 5];
+        for (r, row) in dense_p.iter_mut().enumerate() {
+            for k in p.row_ptr[r]..p.row_ptr[r + 1] {
+                row[p.col_idx[k]] = p.values[k];
+            }
+        }
+        let dense_output = result.to_dense();
+        for i in 0..3 {
+            for j in 0..3 {
+                let mut expected = 0.0;
+                for r in 0..5 {
+                    for c in 0..5 {
+                        expected += dense_p[r][i] * dense_a.get(r, c) * dense_p[c][j];
+                    }
+                }
+                assert_eq!(dense_output.get(i, j), expected);
+            }
+        }
+
+        let n = 4096;
+        let mut a = CooMatrix::new(n, n);
+        let mut p = CooMatrix::new(n, n / 2);
+        for i in 0..n {
+            a.push(i, i, 4.0);
+            if i + 1 < n {
+                a.push(i, i + 1, -1.0);
+                a.push(i + 1, i, -1.0);
+            }
+            p.push(i, i / 2, 1.0);
+        }
+        let a = a.to_csr();
+        let p = p.to_csr();
+        let before = std::time::Instant::now();
+        let prior = prior_projection(&a, &p).unwrap();
+        let old_elapsed = before.elapsed();
+        let before = std::time::Instant::now();
+        let current = a.congruent_project(&p).unwrap();
+        let new_elapsed = before.elapsed();
+        assert_eq!(current, prior);
+        let nnz = current.nnz();
+        assert_eq!(nnz, 3 * (n / 2) - 2);
+        println!(
+            "Projection CSR: avoided {nnz} output COO triplets and second row maps; prior={old_elapsed:?} current={new_elapsed:?}"
+        );
+    }
 
     #[test]
     fn cholesky_and_jacobi_recover_exact_spd_system() {

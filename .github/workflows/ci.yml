@@ -16,6 +16,8 @@ jobs:
         run: cargo build --workspace
       - name: Run deterministic Rust test suite
         run: cargo test --workspace
+      - name: Capture native sparse projection controls
+        run: cargo test -p crosscap-fem projection_sparse_rows_match_exact_prior_and_dense_oracle -- --nocapture
       - name: Lint public prose for forbidden patterns
         run: make lint-prose
       - name: Verify documentation links and regression
