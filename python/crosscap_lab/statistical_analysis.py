@@ -82,8 +82,16 @@ def fit_ols_convergence_order(mesh_h: list[float], errors: list[float]) -> OlsCo
         raise ValueError("Mesh widths must be finite and positive")
     if any(not math.isfinite(e) or e <= 0 for e in errors):
         raise ValueError("Errors must be finite and positive for logarithmic convergence")
-    xs = [math.log10(h) for h in mesh_h]
-    ys = [math.log10(e) for e in errors]
+    # Log coordinates relative to a represented reference preserve differences
+    # of adjacent large values whose absolute log10 values round identically.
+    def relative_log(value, reference):
+        difference = value - reference
+        if abs(difference) <= 0.5 * reference:
+            return math.log1p(difference / reference) / math.log(10.)
+        return math.log10(value) - math.log10(reference)
+    x0, y0 = mesh_h[0], errors[0]
+    xs = [relative_log(h, x0) for h in mesh_h]
+    ys = [relative_log(e, y0) for e in errors]
     n = float(len(xs))
     mx = sum(xs) / n
     my = sum(ys) / n
@@ -93,8 +101,8 @@ def fit_ols_convergence_order(mesh_h: list[float], errors: list[float]) -> OlsCo
     sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
     syy = sum((y - my) ** 2 for y in ys)
     slope = sxy / sxx
-    intercept = my - slope * mx
-    ssr = sum((y - (slope * x + intercept)) ** 2 for x, y in zip(xs, ys))
+    intercept = (math.log10(y0) + my) - slope * (math.log10(x0) + mx)
+    ssr = sum(((y - my) - slope * (x - mx)) ** 2 for x, y in zip(xs, ys))
     se = math.sqrt((ssr / max(len(xs) - 2, 1)) / sxx)
     r2 = 1.0 - ssr / syy if syy > 0 else (1.0 if ssr == 0 else 0.0)
     return OlsConvergenceReport(
