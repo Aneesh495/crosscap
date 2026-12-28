@@ -162,7 +162,7 @@ pub fn compute_lower_star_persistence(
                 paired[low] = true;
                 paired[j] = true;
                 let birth_dim = simplices[low].dim;
-                if birth_dim <= 1 && (simplices[j].val - simplices[low].val).abs() > 1e-12 {
+                if birth_dim <= 1 && simplices[j].val > simplices[low].val {
                     pairs.push(PersistencePair {
                         dimension: birth_dim,
                         birth: simplices[low].val,
@@ -204,6 +204,36 @@ pub fn compute_lower_star_persistence(
 mod tests {
     use super::*;
     use crate::builders::{build_quotient_mesh, MeshSpec};
+
+    #[test]
+    fn lower_star_preserves_distinct_tiny_lifetime_bars_under_scaling() {
+        let mesh = build_quotient_mesh(MeshSpec::mobius(1.0, 3.0, 4, 8)).unwrap();
+        let nonadjacent = (1..mesh.vertices.len())
+            .find(|&v| {
+                !mesh.edges.iter().any(|e| {
+                    (e.v0 == 0 && e.v1 == v) || (e.v1 == 0 && e.v0 == v)
+                })
+            })
+            .unwrap();
+        let mut field = vec![1.0; mesh.vertices.len()];
+        field[0] = 0.0;
+        field[nonadjacent] = 0.0;
+        let ordinary = compute_lower_star_persistence(&mesh, &field).unwrap();
+        assert!(ordinary.pairs.iter().any(|p| {
+            p.dimension == 0 && p.birth == 0.0 && p.death == Some(1.0)
+        }));
+        let scaled: Vec<_> = field.iter().map(|v| v * 1e-15).collect();
+        let tiny = compute_lower_star_persistence(&mesh, &scaled).unwrap();
+        let expected: Vec<_> = ordinary.pairs.iter().map(|p| PersistencePair {
+            dimension: p.dimension,
+            birth: p.birth * 1e-15,
+            death: p.death.map(|d| d * 1e-15),
+        }).collect();
+        assert_eq!(tiny.pairs, expected);
+        assert_eq!(tiny.num_finite_pairs, ordinary.num_finite_pairs);
+        assert_eq!(tiny.infinite_betti_0, ordinary.infinite_betti_0);
+        assert_eq!(tiny.infinite_betti_1, ordinary.infinite_betti_1);
+    }
 
     #[test]
     fn lower_star_persistence_recovers_exact_infinite_betti_bars_on_mobius_and_klein() {
