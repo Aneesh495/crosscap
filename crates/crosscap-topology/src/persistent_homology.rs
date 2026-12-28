@@ -162,7 +162,7 @@ pub fn compute_lower_star_persistence(
                 paired[low] = true;
                 paired[j] = true;
                 let birth_dim = simplices[low].dim;
-                if birth_dim <= 1 && (simplices[j].val - simplices[low].val).abs() > 1e-12 {
+                if birth_dim <= 1 && simplices[j].val > simplices[low].val {
                     pairs.push(PersistencePair {
                         dimension: birth_dim,
                         birth: simplices[low].val,
