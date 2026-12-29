@@ -26,3 +26,6 @@ artifacts/runs/
 artifacts/screenshots/
 *.tmp
 .DS_Store
+
+/web/browser/target/
+/web/browser/site/

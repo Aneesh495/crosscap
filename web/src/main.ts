@@ -1,3 +1,4 @@
+import {hosted, browserPost, restartHostedWorker} from "./browser_transport";
 import {
   drawWkbConvergenceChart,
   renderAnalyticsCards,
@@ -90,6 +91,7 @@ function readPayload(): LabRequest {
 }
 
 async function postJson<T>(url: string, body: LabRequest): Promise<T> {
+  if (hosted) return browserPost<T>(url,body);
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -121,6 +123,7 @@ function showError(msg: string | null): void {
 
 async function refreshAll(): Promise<void> {
   const reqId = ++currentRequestId;
+  if (hosted) restartHostedWorker();
   const payload = readPayload();
   statusEl.textContent = "Computing...";
   statusEl.style.color = "#38bdf8";
@@ -166,7 +169,7 @@ async function refreshAll(): Promise<void> {
 
     if (reqId !== currentRequestId) return;
     showError(null);
-    statusEl.textContent = "Live Engine Synchronized";
+    statusEl.textContent = hosted ? "Local WASM Engine Synchronized" : "Live Engine Synchronized";
     statusEl.style.color = "#34d399";
 
     const viewMode = ctrlView.value;
