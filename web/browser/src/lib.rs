@@ -22,7 +22,9 @@ pub fn browser_dispatch(route:&str,payload:&str)->String {
         let (_,_,raw)=dispatch_api("POST",route,payload.as_bytes()).map_err(|e|e.to_string())?;
         String::from_utf8(raw).map_err(|e|e.to_string())
     })();
-    // Embed the native serializer output directly. An intermediate JSON parse/serialize\n    // can change a binary64 value by one ULP, corrupting numerical evidence.\n    match result {Ok(value)=>format!("{{\"value\":{value}}}"),Err(error)=>json!({"error":error}).to_string()}
+    // Embed the native serializer output directly. An intermediate JSON parse/serialize
+    // can change a binary64 value by one ULP, corrupting numerical evidence.
+    match result {Ok(value)=>format!("{{\"value\":{value}}}"),Err(error)=>json!({"error":error}).to_string()}
 }
 
 #[cfg(test)]
