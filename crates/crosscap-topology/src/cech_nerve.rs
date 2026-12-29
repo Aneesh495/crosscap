@@ -19,6 +19,7 @@ pub struct SimplicialNerve {
     pub torsion_h1: Vec<String>,
 }
 
+#[cfg(test)]
 fn rank_f2(rows: &mut [Vec<u8>], cols: usize) -> usize {
     let m = rows.len();
     let mut r = 0usize;
@@ -46,6 +47,40 @@ fn rank_f2(rows: &mut [Vec<u8>], cols: usize) -> usize {
         }
     }
     r
+}
+
+// Sparse F2 elimination by maximum occupied row. Column support is parity,
+// so duplicate odd entries cancel, even coefficients have no effect, and each
+// independent pivot increases rank exactly once. This avoids allocating the
+// entire dense mod-2 matrix; integral Smith form remains a separate computation.
+fn rank_sparse_f2(matrix: &SparseBoundaryMatrix) -> usize {
+    use std::collections::BTreeSet;
+
+    let mut columns = vec![BTreeSet::new(); matrix.cols];
+    for &(r, c, value) in &matrix.entries {
+        if value.rem_euclid(2) == 1 && !columns[c].insert(r) {
+            columns[c].remove(&r);
+        }
+    }
+
+    let mut basis: Vec<Option<BTreeSet<usize>>> = vec![None; matrix.rows];
+    let mut rank = 0;
+    for mut column in columns {
+        while let Some(pivot) = column.iter().next_back().copied() {
+            if let Some(previous) = &basis[pivot] {
+                for &row in previous {
+                    if !column.insert(row) {
+                        column.remove(&row);
+                    }
+                }
+            } else {
+                basis[pivot] = Some(column);
+                rank += 1;
+                break;
+            }
+        }
+    }
+    rank
 }
 
 /// Construct a good cover Cech nerve matching the cyclic/Mobius/Klein topology and compute
@@ -131,16 +166,12 @@ pub fn build_cech_good_cover_nerve(
     }
 
     let mut d1_entries = Vec::new();
-    let mut d1_f2 = vec![vec![0u8; ne]; num_verts];
     for (ei, &[u, v]) in edges.iter().enumerate() {
         d1_entries.push((u, ei, -1));
         d1_entries.push((v, ei, 1));
-        d1_f2[u][ei] ^= 1;
-        d1_f2[v][ei] ^= 1;
     }
 
     let mut d2_entries = Vec::new();
-    let mut d2_f2 = vec![vec![0u8; nf]; ne];
     for (fi, &[a, b, c]) in triangles.iter().enumerate() {
         // Canonical boundary d[a, b, c] = [b, c] - [a, c] + [a, b]
         let e_ab = edge_map[&[a, b]];
@@ -149,16 +180,7 @@ pub fn build_cech_good_cover_nerve(
         d2_entries.push((e_ab, fi, 1));
         d2_entries.push((e_ac, fi, -1));
         d2_entries.push((e_bc, fi, 1));
-        d2_f2[e_ab][fi] ^= 1;
-        d2_f2[e_ac][fi] ^= 1;
-        d2_f2[e_bc][fi] ^= 1;
     }
-
-    let r1_f2 = rank_f2(&mut d1_f2, ne);
-    let r2_f2 = rank_f2(&mut d2_f2, nf);
-    let b0_z2 = num_verts - r1_f2;
-    let b1_z2 = (ne - r1_f2) - r2_f2;
-    let b2_z2 = nf - r2_f2;
 
     let d1_sp = SparseBoundaryMatrix {
         rows: num_verts,
@@ -170,6 +192,12 @@ pub fn build_cech_good_cover_nerve(
         cols: nf,
         entries: d2_entries,
     };
+    let r1_f2 = rank_sparse_f2(&d1_sp);
+    let r2_f2 = rank_sparse_f2(&d2_sp);
+    let b0_z2 = num_verts - r1_f2;
+    let b1_z2 = (ne - r1_f2) - r2_f2;
+    let b2_z2 = nf - r2_f2;
+
     let snf1 = smith_normal_form_diagonal(&d1_sp);
     let snf2 = smith_normal_form_diagonal(&d2_sp);
     let r1_z = snf1.len();
@@ -210,5 +238,49 @@ mod tests {
         assert_eq!(klein_nerve.betti_z2, [1, 2, 1]);
         assert_eq!(klein_nerve.betti_z, [1, 1, 0]);
         assert_eq!(klein_nerve.torsion_h1, vec!["Z/2Z"]);
+    }
+
+    #[test]
+    fn sparse_nerve_f2_rank_matches_literal_dense_elimination() {
+        let mut seed = 98_173u64;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        let mut dense_cells = 0usize;
+        let mut entries_total = 0usize;
+        for case in 0..512 {
+            let rows = case % 32;
+            let cols = case * 7 % 31;
+            let mut entries = Vec::new();
+            for c in 0..cols {
+                for r in 0..rows {
+                    if next() % 10 == 0 {
+                        entries.push((r, c, (next() % 7) as i64 - 3));
+                        if next() % 5 == 0 {
+                            entries.push((r, c, (next() % 7) as i64 - 3));
+                        }
+                    }
+                }
+            }
+            dense_cells += rows * cols;
+            entries_total += entries.len();
+            let matrix = SparseBoundaryMatrix { rows, cols, entries };
+            let mut literal = matrix.to_dense_mod2();
+            assert_eq!(rank_sparse_f2(&matrix), rank_f2(&mut literal, cols), "case {case}");
+        }
+        println!("Native sparse nerve rank: 512 controls, {dense_cells} dense input cells, {entries_total} COO entries");
+        for (kind, rows, cols, expected) in [
+            (SurfaceKind::Mobius, 1, 11, [1, 1, 0]),
+            (SurfaceKind::Annulus, 1, 7, [1, 1, 0]),
+            (SurfaceKind::KleinBottle, 3, 3, [1, 2, 1]),
+            (SurfaceKind::KleinBottle, 4, 5, [1, 2, 1]),
+        ] {
+            let actual = build_cech_good_cover_nerve(kind, rows, cols).unwrap();
+            assert_eq!(actual.betti_z2, expected);
+            assert_eq!(actual.euler_characteristic, 0);
+        }
     }
 }
