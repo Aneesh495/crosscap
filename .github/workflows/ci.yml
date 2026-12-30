@@ -40,6 +40,22 @@ jobs:
           cargo test -p crosscap-topology indexed_face_boundaries_match_literal_search_and_independent_betti_curve -- --nocapture
           cargo run --bin crosscap -- topology --out artifacts/ci-topology-curve
           python3 tests/python/verify_quotient_betti.py artifacts/ci-topology-curve/sublevel_betti_report.json
+      - name: Seal independently verified quotient report
+        run: |
+          cp tests/python/verify_quotient_betti.py artifacts/ci-topology-curve/verify_quotient_betti.py
+          git rev-parse HEAD > artifacts/ci-topology-curve/source-head.txt
+          git rev-parse HEAD^{tree} > artifacts/ci-topology-curve/source-tree.txt
+          (cd artifacts/ci-topology-curve && python3 verify_quotient_betti.py sublevel_betti_report.json && sha256sum sublevel_betti_report.json verify_quotient_betti.py source-head.txt source-tree.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quotient-betti-evidence
+          path: |
+            artifacts/ci-topology-curve/sublevel_betti_report.json
+            artifacts/ci-topology-curve/verify_quotient_betti.py
+            artifacts/ci-topology-curve/source-head.txt
+            artifacts/ci-topology-curve/source-tree.txt
+            artifacts/ci-topology-curve/SHA256SUMS
+          if-no-files-found: error
       - name: Native standalone finite filtration CLI
         run: bash study/finite-filtration/verify.sh
       - name: Reproducible finite filtration source kit
