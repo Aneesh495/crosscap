@@ -186,6 +186,11 @@ impl HalfEdgeComplex {
                         "half-edge {i} references invalid face {f}"
                     )));
                 }
+                if !self.faces[f].half_edges.contains(&i) {
+                    return Err(CrosscapError::TopologicalDefect(format!(
+                        "half-edge {i} is not listed in its incident face {f}"
+                    )));
+                }
             }
         }
 
@@ -218,7 +223,14 @@ impl HalfEdgeComplex {
                 }
                 let he = &self.half_edges[h];
                 let he_n = &self.half_edges[h_next];
-                if he.face != Some(fi) || he.next != Some(h_next) || he.target != he_n.origin {
+                let h_prev = face.half_edges[(k + 2) % 3];
+                if he.face != Some(fi)
+                    || he.next != Some(h_next)
+                    || he.prev != Some(h_prev)
+                    || he.target != he_n.origin
+                    || he.origin != face.vertices[k]
+                    || he.target != face.vertices[(k + 1) % 3]
+                {
                     return Err(CrosscapError::TopologicalDefect(format!(
                         "face {fi} half-edge cycle broken at slot {k}"
                     )));
@@ -226,6 +238,7 @@ impl HalfEdgeComplex {
             }
         }
 
+        let mut represented = vec![false; n_he];
         for (ei, ed) in self.edges.iter().enumerate() {
             if ed.id != ei || ed.v0 >= n_v || ed.v1 >= n_v || ed.v0 == ed.v1 {
                 return Err(CrosscapError::TopologicalDefect(format!(
@@ -247,6 +260,39 @@ impl HalfEdgeComplex {
                     "interior edge {ei} missing twin half-edge"
                 )));
             }
+            let h0 = &self.half_edges[ed.he0];
+            if represented[ed.he0] || h0.edge != ei || h0.face.is_none()
+                || !((h0.origin == ed.v0 && h0.target == ed.v1)
+                    || (h0.origin == ed.v1 && h0.target == ed.v0))
+                || h0.twin != ed.he1
+            {
+                return Err(CrosscapError::TopologicalDefect(format!(
+                    "edge {ei} disagrees with its first incident half-edge"
+                )));
+            }
+            represented[ed.he0] = true;
+            if let Some(h1_index) = ed.he1 {
+                let Some(h1) = self.half_edges.get(h1_index) else {
+                    return Err(CrosscapError::TopologicalDefect(format!(
+                        "edge {ei} second half-edge index is invalid"
+                    )));
+                };
+                if represented[h1_index] || h1.edge != ei || h1.face.is_none()
+                    || !((h1.origin == ed.v0 && h1.target == ed.v1)
+                        || (h1.origin == ed.v1 && h1.target == ed.v0))
+                    || h1.twin != Some(ed.he0)
+                {
+                    return Err(CrosscapError::TopologicalDefect(format!(
+                        "edge {ei} disagrees with its second incident half-edge"
+                    )));
+                }
+                represented[h1_index] = true;
+            }
+        }
+        if represented.iter().any(|value| !*value) {
+            return Err(CrosscapError::TopologicalDefect(
+                "half-edge is missing from its parent edge record".into(),
+            ));
         }
 
         let summary = self.summary();
