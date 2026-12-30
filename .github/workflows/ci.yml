@@ -37,6 +37,7 @@ jobs:
       - name: Verify actual quotient Betti curve CLI with independent ranks
         run: |
           cargo test -p crosscap-topology quotient_betti_sweep_matches_dense_ranks_and_barcode_at_every_level -- --nocapture
+          cargo test -p crosscap-topology indexed_face_boundaries_match_literal_search_and_independent_betti_curve -- --nocapture
           cargo run --bin crosscap -- topology --out artifacts/ci-topology-curve
           python3 tests/python/verify_quotient_betti.py artifacts/ci-topology-curve/sublevel_betti_report.json
       - name: Native standalone finite filtration CLI

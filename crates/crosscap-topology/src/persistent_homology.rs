@@ -35,6 +35,14 @@ pub fn compute_lower_star_persistence(
     complex: &HalfEdgeComplex,
     vertex_values: &[f64],
 ) -> Result<PersistenceBarcodeReport> {
+    compute_with_boundary_visits(complex, vertex_values).map(|(report, _)| report)
+}
+
+// Separate measured incidence work from the public barcode format.
+fn compute_with_boundary_visits(
+    complex: &HalfEdgeComplex,
+    vertex_values: &[f64],
+) -> Result<(PersistenceBarcodeReport, usize)> {
     let nv = complex.vertices.len();
     if vertex_values.len() != nv || vertex_values.iter().any(|v| !v.is_finite()) {
         return Err(CrosscapError::InvalidParameter {
@@ -72,24 +80,33 @@ pub fn compute_lower_star_persistence(
         });
     }
     let face_offset = edge_offset + complex.edges.len();
+    let mut face_boundary_visits = 0usize;
     for f in &complex.faces {
         let val = vertex_values[f.vertices[0]]
             .max(vertex_values[f.vertices[1]])
             .max(vertex_values[f.vertices[2]]);
-        let [a, b, c] = f.vertices;
-        let find_e = |u: usize, v: usize| -> usize {
-            complex
-                .edges
-                .iter()
-                .find(|e| (e.v0 == u && e.v1 == v) || (e.v0 == v && e.v1 == u))
-                .map(|e| edge_offset + e.id)
-                .unwrap()
-        };
+        // Face records already contain the three exact boundary incidences.
+        // Avoid searching the entire edge array by endpoint for each face.
+        let mut raw_bdry = Vec::with_capacity(3);
+        for &hid in &f.half_edges {
+            let he = complex.half_edges.get(hid).ok_or_else(||
+                CrosscapError::TopologicalDefect("missing face half-edge".into()))?;
+            let u = he.origin;
+            let v = he.target;
+            let e = complex.edges.get(he.edge).ok_or_else(||
+                CrosscapError::TopologicalDefect("missing face boundary edge".into()))?;
+            face_boundary_visits += 1;
+            if he.face != Some(f.id) || u == v || !f.vertices.contains(&u) || !f.vertices.contains(&v) ||
+                !((e.v0==u && e.v1==v) || (e.v0==v && e.v1==u)) || raw_bdry.contains(&(edge_offset + e.id)) {
+                return Err(CrosscapError::TopologicalDefect("inconsistent face boundary edge".into()));
+            }
+            raw_bdry.push(edge_offset + e.id);
+        }
         cells.push(RawCell {
             dim: 2,
             val,
             key: face_offset + f.id,
-            raw_bdry: vec![find_e(a, b), find_e(b, c), find_e(c, a)],
+            raw_bdry,
         });
     }
 
@@ -192,18 +209,69 @@ pub fn compute_lower_star_persistence(
     }
     let finite_count = pairs.iter().filter(|p| p.death.is_some()).count();
 
-    Ok(PersistenceBarcodeReport {
+    Ok((PersistenceBarcodeReport {
         pairs,
         infinite_betti_0: inf_b0,
         infinite_betti_1: inf_b1,
         num_finite_pairs: finite_count,
-    })
+    }, face_boundary_visits))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::builders::{build_quotient_mesh, MeshSpec};
+
+
+    #[test]
+    fn indexed_face_boundaries_match_literal_search_and_independent_betti_curve() {
+        use crate::compute_lower_star_betti_curve;
+        let mut direct_total = 0;
+        let mut scan_total = 0;
+        let mut level_total = 0;
+        for spec in [
+            MeshSpec::mobius(1.0,3.0,4,8),
+            MeshSpec::annulus(1.0,3.0,4,8),
+            MeshSpec::double_cover(1.0,3.0,4,16),
+            MeshSpec::klein(1.0,3.0,4,8),
+            MeshSpec::mobius(1.0,3.0,16,32),
+        ] {
+            let mut spec = spec;
+            spec.flip_odd_column_gauge = true;
+            spec.alternating_diagonals = true;
+            let mesh = build_quotient_mesh(spec).unwrap();
+            let field: Vec<f64> = mesh.vertices.iter().map(|v| ((v.id*7+v.id/3)%5) as f64).collect();
+            let (report, direct) = compute_with_boundary_visits(&mesh,&field).unwrap();
+            assert_eq!(direct,3*mesh.faces.len());
+            assert_eq!(report,compute_lower_star_persistence(&mesh,&field).unwrap());
+            let mut scans = 0;
+            for f in &mesh.faces {
+                for k in 0..3 {
+                    let u=f.vertices[k];
+                    let v=f.vertices[(k+1)%3];
+                    let literal=mesh.edges.iter().find(|e| { scans+=1;
+                        (e.v0==u && e.v1==v) || (e.v0==v && e.v1==u)
+                    }).unwrap();
+                    assert_eq!(literal.id,mesh.half_edges[f.half_edges[k]].edge);
+                }
+            }
+            let curve=compute_lower_star_betti_curve(&mesh,&field).unwrap();
+            for level in curve.levels {
+                for dim in 0..2 {
+                    let live=report.pairs.iter().filter(|p| p.dimension==dim &&
+                        p.birth<=level.threshold &&
+                        p.death.map_or(true,|d|level.threshold<d)).count();
+                    assert_eq!(live,level.betti[dim]);
+                }
+                level_total+=1;
+            }
+            assert!(scans>direct*10);
+            direct_total+=direct;
+            scan_total+=scans;
+        }
+        assert_eq!(level_total,25);
+        println!("native face incidence visits: literal scan {scan_total}, indexed {direct_total}; {level_total} independent Betti levels");
+    }
 
     #[test]
     fn lower_star_preserves_distinct_tiny_lifetime_bars_under_scaling() {
