@@ -259,3 +259,36 @@ impl HalfEdgeComplex {
         Ok(summary)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::builders::{build_quotient_mesh, MeshSpec};
+
+    #[test]
+    fn validation_rejects_inconsistent_incidence_records() {
+        let mesh = build_quotient_mesh(MeshSpec::mobius(1.0, 2.5, 3, 5)).unwrap();
+        assert!(mesh.validate().is_ok());
+
+        let mut face_vertices = mesh.clone();
+        face_vertices.faces[0].vertices.swap(0, 1);
+        assert!(face_vertices.validate().is_err(), "face vertex order contradicts its cycle");
+
+        let mut previous = mesh.clone();
+        let half_edge = previous.faces[0].half_edges[0];
+        previous.half_edges[half_edge].prev = None;
+        assert!(previous.validate().is_err(), "half-edge previous link contradicts its cycle");
+
+        let mut edge_endpoints = mesh.clone();
+        let e = edge_endpoints.edges[0];
+        let replacement = (0..mesh.vertices.len()).find(|v| *v != e.v0 && *v != e.v1).unwrap();
+        edge_endpoints.edges[0].v1 = replacement;
+        assert!(edge_endpoints.validate().is_err(), "edge endpoints contradict its half-edge");
+
+        let mut edge_membership = mesh.clone();
+        let edge = edge_membership.edges.iter().position(|e| !e.is_boundary).unwrap();
+        let alternate = edge_membership.edges.iter().find(|e| e.id != edge).unwrap().he0;
+        edge_membership.edges[edge].he1 = Some(alternate);
+        assert!(edge_membership.validate().is_err(), "edge points to another edge's half-edge");
+    }
+}
