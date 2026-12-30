@@ -20,6 +20,7 @@ pub mod lefschetz_fixed_point;
 pub mod mayer_vietoris;
 pub mod morse_smale_strip;
 pub mod persistent_homology;
+pub mod lower_star_betti;
 pub mod pin_structures;
 pub mod reidemeister_chain;
 pub mod simplicial_cover;
@@ -36,6 +37,7 @@ pub use covering_tower::{analyze_covering_tower, CoveringTowerLevel, CoveringTow
 pub use persistent_homology::{
     compute_lower_star_persistence, PersistenceBarcodeReport, PersistencePair,
 };
+pub use lower_star_betti::{compute_lower_star_betti_curve, BettiLevel, LowerStarBettiCurve};
 pub use pin_structures::{analyze_pin_structures, PinStructureSummary};
 pub use simplicial_sheaf::{analyze_rank2_cellular_sheaf, CellularSheafReport, Mat2};
 
