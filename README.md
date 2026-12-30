@@ -25,9 +25,10 @@ For your own scalar values, the installed CLI accepts a JSON array in canonical 
 ```sh
 python3 -c 'import json; print(json.dumps([(i % 7) / 4 for i in range(20)]))' > field.json
 cargo run --bin crosscap -- sublevel --surface mobius --n-sigma 3 --n-tau 5 --field field.json > curve.json
+python3 tests/python/verify_custom_sublevel.py curve.json --field field.json
 ```
 
-Both grid dimensions must be 3 through 64; the field must contain exactly one finite number per vertex and be at most one MiB. Optional `--alternating-diagonals` and `--flip-odd-column-gauge` select mesh conventions. The result includes the input field and exact F2 dimensions; it uses a fixed intrinsic comparison grid and does not infer a physical field. CI checks custom fields in a relocated executable against independent matrix ranks, checks face gauge invariance and repeatability, and rejects invalid input.
+Both grid dimensions must be 3 through 64; the field must contain exactly one finite number per vertex and be at most one MiB. Optional `--alternating-diagonals` and `--flip-odd-column-gauge` select mesh conventions. The result includes the input field and exact F2 dimensions; it uses a fixed intrinsic comparison grid and does not infer a physical field. The separate Python verifier independently reconstructs cells and incrementally ranks the two boundary maps, without the native primal/dual union-find. It also binds the result to the optional original field. CI compares both independent rank oracles on plateaux and distinct thresholds, checks face gauge invariance and repeatability in a relocated executable, rejects invalid input and altered receipts, and emits a source-bound custom-field evidence archive.
 
 ## Physical Scope
 
