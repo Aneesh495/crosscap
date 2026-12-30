@@ -42,6 +42,20 @@ jobs:
           python3 tests/python/verify_quotient_betti.py artifacts/ci-topology-curve/sublevel_betti_report.json
       - name: Verify relocated native custom sublevel CLI
         run: python3 tests/python/check_sublevel_cli.py target/debug/crosscap
+      - name: Seal independently verified caller field and receipt
+        run: |
+          mkdir -p artifacts/custom-sublevel
+          python3 -c 'import json; print(json.dumps([(i*13%35-17)/8 for i in range(35)]))' > artifacts/custom-sublevel/field.json
+          target/debug/crosscap sublevel --surface klein --n-sigma 5 --n-tau 7 --field artifacts/custom-sublevel/field.json --alternating-diagonals > artifacts/custom-sublevel/curve.json
+          cp tests/python/verify_custom_sublevel.py tests/python/verify_quotient_betti.py artifacts/custom-sublevel/
+          git rev-parse HEAD > artifacts/custom-sublevel/source-head.txt
+          git rev-parse HEAD^{tree} > artifacts/custom-sublevel/source-tree.txt
+          (cd artifacts/custom-sublevel && python3 verify_custom_sublevel.py curve.json --field field.json && sha256sum curve.json field.json verify_custom_sublevel.py verify_quotient_betti.py source-head.txt source-tree.txt > SHA256SUMS && sha256sum --check SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: custom-sublevel-evidence
+          path: artifacts/custom-sublevel/
+          if-no-files-found: error
       - name: Seal independently verified quotient report
         run: |
           cp tests/python/verify_quotient_betti.py artifacts/ci-topology-curve/verify_quotient_betti.py

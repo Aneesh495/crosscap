@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the relocated native CLI with independent quotient-grid ranks."""
 import json
+import copy
 import shutil
 import subprocess
 import sys
@@ -8,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from verify_quotient_betti import grid, rank
+from verify_custom_sublevel import verify as verify_custom
 
 
 def check_curve(curve, field, edges, faces):
@@ -32,7 +34,7 @@ def check_curve(curve, field, edges, faces):
 
 
 def main(binary):
-    count = levels = 0
+    count = levels = unique_levels = rejected = 0
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         installed = root / "crosscap"
@@ -66,13 +68,49 @@ def main(binary):
                     assert (report["surface"], report["n_sigma"], report["n_tau"]) == (label, ns, nt)
                     assert report["alternating_diagonals"] is alt
                     assert report["vertex_values"] == field
-                    levels += check_curve(report["curve"], field, edges, faces)
+                    checked = check_curve(report["curve"], field, edges, faces)
+                    assert verify_custom(report, field) == checked
+                    levels += checked
                     count += 1
                     flipped, _ = run(kind, ns, nt, field, *flags, "--flip-odd-column-gauge")
                     assert flipped["flip_odd_column_gauge"] is True
                     assert flipped["curve"] == report["curve"]
                     # Fresh process, actual installed binary and exact serialized receipt.
                     assert run(kind, ns, nt, field, *flags)[1] == encoded
+        # Distinct caller fields stress every threshold, not just tied plateaux.
+        for kind in ("mobius", "annulus", "double-cover", "klein"):
+            label = kind.replace("-", "_")
+            nv, edges, faces = grid(label, 3, 5, True)
+            field = [(nv - i) / 8 for i in range(nv)]
+            report, _ = run(kind, 3, 5, field, "--alternating-diagonals")
+            checked = check_curve(report["curve"], field, edges, faces)
+            assert checked == nv == verify_custom(report, field)
+            unique_levels += checked
+            mutations = (
+                lambda r: r["curve"]["levels"][0]["betti"].__setitem__(0, 7),
+                lambda r: r["curve"]["levels"][0]["betti"].__setitem__(0, True),
+                lambda r: r["curve"]["levels"].pop(),
+                lambda r: r["curve"]["levels"][0].__setitem__("threshold", 99),
+                lambda r: r["curve"].__setitem__("cell_events", 0),
+                lambda r: r["vertex_values"].__setitem__(0, field[0] + 1),
+                lambda r: r["vertex_values"].__setitem__(0, False),
+                lambda r: r.__setitem__("schema", "wrong"),
+            )
+            for mutate in mutations:
+                bad = copy.deepcopy(report)
+                mutate(bad)
+                try:
+                    verify_custom(bad, field)
+                except ValueError:
+                    rejected += 1
+                else:
+                    raise AssertionError("altered custom receipt accepted")
+            try:
+                verify_custom(report, None)
+            except ValueError:
+                rejected += 1
+            else:
+                raise AssertionError("null external field accepted")
         for surface, ns, nt, data in (
             ("not-a-surface", 3, 5, [0]*20),
             ("mobius", 2, 5, [0]*15),
@@ -84,9 +122,11 @@ def main(binary):
             ("mobius", 3, 5, "[" + " "*(1 << 20) + "]"),
         ):
             run(surface, ns, nt, data, failure=True)
-    assert count == 16
+    assert count == 16 and unique_levels == 75 and rejected == 36
     print(f"relocated native sublevel CLI: {count} custom fields, {levels} independent levels, "
           "16 gauge and byte-repeat controls, 8 invalid inputs rejected")
+    print(f"custom receipt verification: {unique_levels} additional distinct levels; "
+          f"{rejected} altered receipts or source fields rejected")
 
 
 if __name__ == "__main__":
