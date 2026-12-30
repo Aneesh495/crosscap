@@ -268,7 +268,39 @@ function renderTopologyPanel(topo: TopologyResponse, geom: GeometryResponse): vo
       <p>Max metric distortion: ${geom.diagnostics.max_flatness_deviation.toExponential(3)}</p>
       <p>Gauss curvature range: [${geom.diagnostics.min_gauss_curvature.toFixed(3)}, ${geom.diagnostics.max_gauss_curvature.toFixed(3)}]</p>
     </div>
+    <div class="info-card betti-card">
+      <h4>Exact lower-star sublevel homology (F2)</h4>
+      <p>Native quotient cells enter at the maximum vertex value. Diagnostic field:
+        ((7 × vertex ID + floor(ID / 3)) mod 5) − 2; not an eigenmode or physical scalar.</p>
+      <label class="ctrl" for="betti-threshold"><span>Sublevel threshold</span>
+        <select id="betti-threshold">${topo.sublevel_betti.levels.map((level,i) =>
+          `<option value="${i}">${level.threshold}</option>`).join("")}</select>
+      </label>
+      <p id="betti-selection" class="betti-selection" aria-live="polite"></p>
+      <div class="betti-table-wrap">
+        <table id="betti-levels">
+          <thead><tr><th>t</th><th>V</th><th>E</th><th>F</th><th>H0</th><th>H1</th><th>H2</th></tr></thead>
+          <tbody>${topo.sublevel_betti.levels.map(level =>
+            `<tr><th scope="row">${level.threshold}</th>${[...level.cells,...level.betti].map(v =>
+              `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table>
+      </div>
+      <p>${topo.sublevel_betti.cell_events} exact cell events · ${topo.sublevel_betti.primal_merges} primal joins · ${topo.sublevel_betti.dual_gluings} dual gluings</p>
+    </div>
   `;
+  const threshold = el<HTMLSelectElement>("betti-threshold");
+  const levels = topo.sublevel_betti.levels;
+  const summary = el<HTMLElement>("betti-selection");
+  const rows = Array.from(el<HTMLTableElement>("betti-levels").tBodies[0]!.rows);
+  function selectLevel() {
+    const index = Number(threshold.value);
+    const level = levels[index]!;
+    summary.textContent = `t = ${level.threshold} · H0 = ${level.betti[0]} · H1 = ${level.betti[1]} · H2 = ${level.betti[2]}`;
+    rows.forEach((row,i) => row.classList.toggle("selected-level", i === index));
+  }
+  threshold.value = String(levels.length - 1);
+  threshold.addEventListener("change", selectLevel);
+  selectLevel();
 }
 
 function renderDeterminantPanel(heat: HeatTraceResponse, det: DeterminantResponse | null): void {
