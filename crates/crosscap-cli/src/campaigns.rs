@@ -16,6 +16,7 @@ use crosscap_spectral::{
 };
 use crosscap_topology::{
     assemble_chain_complex, build_degenerate_edge_mesh, build_disconnected_mesh,
+    compute_lower_star_betti_curve,
     build_quotient_mesh, compute_homology, DoubleCoverMap, MeshSpec,
 };
 use crosscap_types::{
@@ -114,6 +115,42 @@ pub fn run_topology_stage(out_dir: &Path) -> Result<()> {
         out_dir.join("topology_report.json"),
         serde_json::to_vec_pretty(&reports)?,
     )?;
+    // Separate exact sublevel report: two resolutions on each actual
+    // quotient, including a matched doubled longitudinal cover.
+    let mut sublevel = Vec::new();
+    for (ns, nt) in [(3,6),(4,8)] {
+        for (label, mut spec) in [
+            ("mobius", MeshSpec::mobius(1.0,2.5,ns,nt)),
+            ("annulus", MeshSpec::annulus(1.0,2.5,ns,nt)),
+            ("double_cover", MeshSpec::double_cover(1.0,2.5,ns,2*nt)),
+            ("klein", MeshSpec::klein(1.0,2.5,ns,nt)),
+        ] {
+            spec.alternating_diagonals = ns == 4;
+            let mesh = build_quotient_mesh(spec)?;
+            for pattern in ["constant","five_levels"] {
+                let field: Vec<f64> = mesh.vertices.iter().map(|v| {
+                    if pattern=="constant" { 0.0 }
+                    else { ((v.id*7 + v.id/3)%5) as f64 - 2.0 }
+                }).collect();
+                let curve = compute_lower_star_betti_curve(&mesh,&field)?;
+                sublevel.push(serde_json::json!({
+                    "surface": label,
+                    "n_sigma": spec.n_sigma,
+                    "n_tau": spec.n_tau,
+                    "alternating_diagonals": spec.alternating_diagonals,
+                    "field": pattern,
+                    "curve": curve
+                }));
+            }
+        }
+    }
+    fs::write(out_dir.join("sublevel_betti_report.json"),
+        serde_json::to_vec_pretty(&serde_json::json!({
+            "schema": "crosscap-lower-star-betti-v1",
+            "coefficients": "F2",
+            "filtration": "max_vertex",
+            "cases": sublevel,
+        }))?)?;
     Ok(())
 }
 
