@@ -112,6 +112,13 @@ export interface TopologyResponse {
     relative_betti_z: [number, number, number];
     relative_torsion_h1_z: string[];
   };
+  sublevel_field: "vertex_id_five_levels";
+  sublevel_betti: {
+    levels: { threshold: number; cells: [number, number, number]; betti: [number, number, number] }[];
+    cell_events: number;
+    primal_merges: number;
+    dual_gluings: number;
+  };
   chain_identity_d1_d2_zero_z: boolean;
   chain_identity_d1_d2_zero_z2: boolean;
   vertices: { id: number; sigma: number; tau: number; is_boundary: boolean; is_seam: boolean }[];

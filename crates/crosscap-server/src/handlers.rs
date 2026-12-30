@@ -12,7 +12,7 @@ use crosscap_spectral::{
     SpectralQuery,
 };
 use crosscap_topology::{
-    assemble_chain_complex, build_quotient_mesh, compute_homology, MeshSpec,
+    assemble_chain_complex, build_quotient_mesh, compute_homology, compute_lower_star_betti_curve, MeshSpec,
 };
 use crosscap_types::{
     BoundaryCondition, ConventionsManifest, CrosscapError, Length, MassRegulator, ResourceLimits,
@@ -274,9 +274,17 @@ fn handle_topology(req: &LabRequest) -> Result<serde_json::Value> {
     let complex = build_quotient_mesh(spec)?;
     let chains = assemble_chain_complex(&complex)?;
     let homology = compute_homology(&complex)?;
+    // Explicit reproducible combinatorial field, not a physical scalar or
+    // eigenmode. Evaluate the same native quotient currently being inspected.
+    let diagnostic_field: Vec<f64> = complex.vertices.iter()
+        .map(|v| ((v.id * 7 + v.id / 3) % 5) as f64 - 2.0)
+        .collect();
+    let sublevel_betti = compute_lower_star_betti_curve(&complex, &diagnostic_field)?;
     Ok(serde_json::to_value(&serde_json::json!({
         "summary": complex.summary(),
         "homology": homology,
+        "sublevel_betti": sublevel_betti,
+        "sublevel_field": "vertex_id_five_levels",
         "boundary_cycles": chains.boundary_cycles,
         "chain_identity_d1_d2_zero_z": chains.chain_identity_d1_d2_zero_z,
         "chain_identity_d1_d2_zero_z2": chains.chain_identity_d1_d2_zero_z2,
@@ -425,6 +433,28 @@ fn handle_export(req: &LabRequest) -> Result<serde_json::Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn api_sublevels_share_the_actual_quotient_and_full_homology() {
+        for surface in ["mobius", "annulus", "double_cover", "klein"] {
+            let request = serde_json::to_vec(&serde_json::json!({
+                "surface": surface, "width": 0.8, "length": 4.5,
+                "n_sigma": 3, "n_tau": 6,
+            })).unwrap();
+            let (_, _, bytes) = dispatch_api("POST", "/api/topology", &request).unwrap();
+            let result: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            let levels = result["sublevel_betti"]["levels"].as_array().unwrap();
+            assert_eq!(result["sublevel_field"], "vertex_id_five_levels");
+            assert_eq!(levels.len(), 5);
+            for (i, level) in levels.iter().enumerate() {
+                assert_eq!(level["threshold"].as_f64().unwrap(), i as f64 - 2.0);
+            }
+            assert_eq!(levels.last().unwrap()["betti"], result["homology"]["betti_z2"]);
+            assert_eq!(levels.last().unwrap()["cells"], serde_json::json!([
+                result["summary"]["vertices"], result["summary"]["edges"], result["summary"]["faces"],
+            ]));
+        }
+    }
 
     #[test]
     fn api_handles_valid_mobius_and_rejects_singular_embedding() {
