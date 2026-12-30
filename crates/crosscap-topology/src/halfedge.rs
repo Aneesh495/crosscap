@@ -186,6 +186,11 @@ impl HalfEdgeComplex {
                         "half-edge {i} references invalid face {f}"
                     )));
                 }
+                if !self.faces[f].half_edges.contains(&i) {
+                    return Err(CrosscapError::TopologicalDefect(format!(
+                        "half-edge {i} is not listed in its incident face {f}"
+                    )));
+                }
             }
         }
 
@@ -218,7 +223,14 @@ impl HalfEdgeComplex {
                 }
                 let he = &self.half_edges[h];
                 let he_n = &self.half_edges[h_next];
-                if he.face != Some(fi) || he.next != Some(h_next) || he.target != he_n.origin {
+                let h_prev = face.half_edges[(k + 2) % 3];
+                if he.face != Some(fi)
+                    || he.next != Some(h_next)
+                    || he.prev != Some(h_prev)
+                    || he.target != he_n.origin
+                    || he.origin != face.vertices[k]
+                    || he.target != face.vertices[(k + 1) % 3]
+                {
                     return Err(CrosscapError::TopologicalDefect(format!(
                         "face {fi} half-edge cycle broken at slot {k}"
                     )));
@@ -226,6 +238,7 @@ impl HalfEdgeComplex {
             }
         }
 
+        let mut represented = vec![false; n_he];
         for (ei, ed) in self.edges.iter().enumerate() {
             if ed.id != ei || ed.v0 >= n_v || ed.v1 >= n_v || ed.v0 == ed.v1 {
                 return Err(CrosscapError::TopologicalDefect(format!(
@@ -247,6 +260,39 @@ impl HalfEdgeComplex {
                     "interior edge {ei} missing twin half-edge"
                 )));
             }
+            let h0 = &self.half_edges[ed.he0];
+            if represented[ed.he0] || h0.edge != ei || h0.face.is_none()
+                || !((h0.origin == ed.v0 && h0.target == ed.v1)
+                    || (h0.origin == ed.v1 && h0.target == ed.v0))
+                || h0.twin != ed.he1
+            {
+                return Err(CrosscapError::TopologicalDefect(format!(
+                    "edge {ei} disagrees with its first incident half-edge"
+                )));
+            }
+            represented[ed.he0] = true;
+            if let Some(h1_index) = ed.he1 {
+                let Some(h1) = self.half_edges.get(h1_index) else {
+                    return Err(CrosscapError::TopologicalDefect(format!(
+                        "edge {ei} second half-edge index is invalid"
+                    )));
+                };
+                if represented[h1_index] || h1.edge != ei || h1.face.is_none()
+                    || !((h1.origin == ed.v0 && h1.target == ed.v1)
+                        || (h1.origin == ed.v1 && h1.target == ed.v0))
+                    || h1.twin != Some(ed.he0)
+                {
+                    return Err(CrosscapError::TopologicalDefect(format!(
+                        "edge {ei} disagrees with its second incident half-edge"
+                    )));
+                }
+                represented[h1_index] = true;
+            }
+        }
+        if represented.iter().any(|value| !*value) {
+            return Err(CrosscapError::TopologicalDefect(
+                "half-edge is missing from its parent edge record".into(),
+            ));
         }
 
         let summary = self.summary();
@@ -257,5 +303,38 @@ impl HalfEdgeComplex {
             )));
         }
         Ok(summary)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::builders::{build_quotient_mesh, MeshSpec};
+
+    #[test]
+    fn validation_rejects_inconsistent_incidence_records() {
+        let mesh = build_quotient_mesh(MeshSpec::mobius(1.0, 2.5, 3, 5)).unwrap();
+        assert!(mesh.validate().is_ok());
+
+        let mut face_vertices = mesh.clone();
+        face_vertices.faces[0].vertices.swap(0, 1);
+        assert!(face_vertices.validate().is_err(), "face vertex order contradicts its cycle");
+
+        let mut previous = mesh.clone();
+        let half_edge = previous.faces[0].half_edges[0];
+        previous.half_edges[half_edge].prev = None;
+        assert!(previous.validate().is_err(), "half-edge previous link contradicts its cycle");
+
+        let mut edge_endpoints = mesh.clone();
+        let e = edge_endpoints.edges[0];
+        let replacement = (0..mesh.vertices.len()).find(|v| *v != e.v0 && *v != e.v1).unwrap();
+        edge_endpoints.edges[0].v1 = replacement;
+        assert!(edge_endpoints.validate().is_err(), "edge endpoints contradict its half-edge");
+
+        let mut edge_membership = mesh.clone();
+        let edge = edge_membership.edges.iter().position(|e| !e.is_boundary).unwrap();
+        let alternate = edge_membership.edges.iter().find(|e| e.id != edge).unwrap().he0;
+        edge_membership.edges[edge].he1 = Some(alternate);
+        assert!(edge_membership.validate().is_err(), "edge points to another edge's half-edge");
     }
 }
