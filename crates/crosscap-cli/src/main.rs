@@ -3,6 +3,7 @@
 mod acceptance;
 mod campaigns;
 mod studies_driver;
+mod sublevel;
 mod svg_export;
 mod walkthrough;
 
@@ -34,6 +35,21 @@ enum Cmd {
     Topology {
         #[arg(long)]
         out: PathBuf,
+    },
+    /// Compute exact F2 sublevel dimensions for a caller-supplied vertex field.
+    Sublevel {
+        #[arg(long)]
+        surface: String,
+        #[arg(long)]
+        n_sigma: usize,
+        #[arg(long)]
+        n_tau: usize,
+        #[arg(long)]
+        field: PathBuf,
+        #[arg(long)]
+        alternating_diagonals: bool,
+        #[arg(long)]
+        flip_odd_column_gauge: bool,
     },
     Spectrum {
         #[arg(long)]
@@ -127,6 +143,8 @@ fn main() -> ExitCode {
         Cmd::Fixtures { out } => campaigns::run_fixtures(&out),
         Cmd::Mesh { out } => campaigns::run_mesh_stage(&out),
         Cmd::Topology { out } => campaigns::run_topology_stage(&out),
+        Cmd::Sublevel { surface, n_sigma, n_tau, field, alternating_diagonals, flip_odd_column_gauge } =>
+            sublevel::run(&surface, n_sigma, n_tau, &field, alternating_diagonals, flip_odd_column_gauge),
         Cmd::Spectrum { out, run_id } => campaigns::run_spectrum_stage(&out, &run_id),
         Cmd::Worldsheet { out, run_id } => campaigns::run_worldsheet_stage(&out, &run_id),
         Cmd::Walkthrough { out, run_id } => {

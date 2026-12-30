@@ -20,6 +20,15 @@ To build: install the wasm32 target and wasm-bindgen CLI 0.2.105, run `bun run b
 
 Run `cargo run --bin crosscap -- topology --out artifacts/topology` to generate the existing topology report plus `sublevel_betti_report.json`: exact F2 Betti dimensions H0–H2 for lower-star sublevels on Mobius, annulus, matched double cover and Klein meshes. Equal-height cells enter simultaneously. The curve uses primal and dual disjoint sets plus Euler-Poincare, independent of the existing persistence reduction. `python3 tests/python/verify_quotient_betti.py artifacts/topology/sublevel_betti_report.json` reconstructs the grids separately and checks each exported level via exact bitset ranks. The persistence reducer also reads each face's three native half-edge incidences directly, rather than scanning all edges per face. The native incidence-count test compares the old literal search and new indexed path while independently checking every sampled Betti level; this is an operation-count comparison, not a wall-clock speedup claim. The CI evidence artifact binds the report and independent verifier to the exact source head/tree with SHA-256 checksums; the report can be independently replayed without rebuilding the Rust workspace. The Topology tab also displays the exact native five-level diagnostic on the current quotient mesh. Select a threshold to inspect the cell counts and H0–H2 values; the JSON export includes the same curve and browser verification reconstructs its ranks independently. The named diagnostic vertex-ID field is combinatorial, not a physical scalar. This is scoped G03/G13 evidence, not full original acceptance.
 
+For your own scalar values, the installed CLI accepts a JSON array in canonical column-major vertex order. Use `n_tau` columns (total columns on the double cover), with `n_sigma + 1` rows for open transverse boundaries or `n_sigma` for Klein. For example:
+
+```sh
+python3 -c 'import json; print(json.dumps([(i % 7) / 4 for i in range(20)]))' > field.json
+cargo run --bin crosscap -- sublevel --surface mobius --n-sigma 3 --n-tau 5 --field field.json > curve.json
+```
+
+Both grid dimensions must be 3 through 64; the field must contain exactly one finite number per vertex and be at most one MiB. Optional `--alternating-diagonals` and `--flip-odd-column-gauge` select mesh conventions. The result includes the input field and exact F2 dimensions; it uses a fixed intrinsic comparison grid and does not infer a physical field. CI checks custom fields in a relocated executable against independent matrix ranks, checks face gauge invariance and repeatability, and rejects invalid input.
+
 ## Physical Scope
 
 An ordinary Mobius strip does not physically realize string theory, prove the Standard Model, or establish quantum gravity. This repository studies a real free scalar field and well-posed elliptic/parabolic/hyperbolic operators on quotient domains alongside isolated unoriented CFT channel identities, explicitly distinguishing bounded 2D scalar determinants from critical $D=26$ bosonic open-string amplitudes (where tachyonic $\exp(+2\pi t)$ poles and $SO(32)$ Chan-Paton tadpole conditions apply).
