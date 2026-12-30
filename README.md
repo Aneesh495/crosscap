@@ -16,6 +16,10 @@ The optional static build in `web/browser` sends the existing WebGL interface's 
 
 To build: install the wasm32 target and wasm-bindgen CLI 0.2.105, run `bun run build`, then `sh web/browser/build.sh`; serve `web/browser/site` locally. Native parity and browser journey checks are distinct.
 
+## Exact quotient sublevel topology
+
+Run `cargo run --bin crosscap -- topology --out artifacts/topology` to generate the existing topology report plus `sublevel_betti_report.json`: exact F2 Betti dimensions H0–H2 for lower-star sublevels on Mobius, annulus, matched double cover and Klein meshes. Equal-height cells enter simultaneously. The curve uses primal and dual disjoint sets plus Euler-Poincare, independent of the existing persistence reduction. `python3 tests/python/verify_quotient_betti.py artifacts/topology/sublevel_betti_report.json` reconstructs the grids separately and checks each exported level via exact bitset ranks. This is scoped G03 evidence, not full original acceptance.
+
 ## Physical Scope
 
 An ordinary Mobius strip does not physically realize string theory, prove the Standard Model, or establish quantum gravity. This repository studies a real free scalar field and well-posed elliptic/parabolic/hyperbolic operators on quotient domains alongside isolated unoriented CFT channel identities, explicitly distinguishing bounded 2D scalar determinants from critical $D=26$ bosonic open-string amplitudes (where tachyonic $\exp(+2\pi t)$ poles and $SO(32)$ Chan-Paton tadpole conditions apply).
